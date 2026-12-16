@@ -783,7 +783,6 @@ function validateCurrentWordGroupAgainstJson() {
 
     const enteredWord = entries.join('').toUpperCase();
 
-    // Strictly read expected word from loaded level.json data
     const jsonWords = String((idiomQuestActiveLevelData && idiomQuestActiveLevelData.answer) || '')
         .trim()
         .toUpperCase()
@@ -805,7 +804,6 @@ function validateCurrentWordGroupAgainstJson() {
         return;
     }
 
-    // Wrong word group: vibrate, turn borders red for 1 second, then clear letters & restore blue borders
     gs.isCheckingWrong = true;
     const wrongGroupEl = gs.groupRefs[gIdx];
     if (wrongGroupEl) {
@@ -851,7 +849,6 @@ function handleGameplayLetterPress(letter) {
         return;
     }
 
-    // Group is completely filled -> validate strictly against level.json
     refreshGameplayBoxesUi();
     validateCurrentWordGroupAgainstJson();
 }
@@ -1022,8 +1019,20 @@ function renderCompleteScreen() {
     if (doubleBtn) {
         doubleBtn.disabled = Boolean(info.doubleClaimed);
         doubleBtn.innerHTML = info.doubleClaimed
-            ? `<span class="idiomquest-double-coins-top">Doubled!</span><span class="idiomquest-double-coins-sub">CLAIMED</span>`
-            : `<span class="idiomquest-double-coins-top">Double Your Coins!</span><span class="idiomquest-double-coins-sub">CLAIM</span>`;
+            ? `
+                <span class="idiomquest-double-coins-top">
+                    <span class="idiomquest-double-coins-badge" aria-hidden="true">2x</span>
+                    <span>Doubled!</span>
+                </span>
+                <span class="idiomquest-double-coins-sub">Claimed</span>
+            `
+            : `
+                <span class="idiomquest-double-coins-top">
+                    <span class="idiomquest-double-coins-badge" aria-hidden="true">2x</span>
+                    <span>Double Your<br>Coins!</span>
+                </span>
+                <span class="idiomquest-double-coins-sub">Claim</span>
+            `;
     }
 
     if (catNameEl) {
