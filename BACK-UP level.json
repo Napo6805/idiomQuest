@@ -1,0 +1,17 @@
+{
+  "levels": [
+    {
+      "id": 1,
+      "category": "animals",
+      "image": "./assets/level-1.webp",
+      "answer": "LET THE CAT OUT OF THE BAG",
+      "extraLetters": [
+        "M",
+        "P",
+        "S",
+        "N"
+      ],
+      "rewardCoins": 25
+    }
+  ]
+}
