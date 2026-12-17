@@ -1,5 +1,7 @@
 const IDIOM_QUEST_STORAGE_KEY = 'idiomquest_save_v1';
 const IDIOM_QUEST_LEVELS_URL = './level.json';
+const IDIOM_QUEST_HINT_COST = 100;
+const IDIOM_QUEST_REVEAL_COST = 200;
 
 const idiomQuestCategories = [
     {
@@ -397,13 +399,17 @@ let idiomQuestGameplayState = {
     groupRefs: [],
     boxRefs: [],
     entries: [],
+    hintedBoxes: [],
     solvedGroups: [],
     activeGroupIndex: 0,
     activeLetterIndex: 0,
     isCheckingWrong: false,
     isLevelComplete: false,
+    isRevealSelecting: false,
+    isHammerAnimating: false,
     wrongTimerId: null,
-    completeTimerId: null
+    completeTimerId: null,
+    hammerTimerId: null
 };
 
 function mergeRewardChallenge(savedItem, defaultItem) {
@@ -634,8 +640,50 @@ function getBackspaceIconSvg() {
     return '<svg viewBox="0 0 36 28" aria-hidden="true"><path d="M12.5 5.5H31a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H12.5L4.8 15.2a1.8 1.8 0 0 1 0-2.4L12.5 5.5Z" fill="currentColor"/><line x1="17.5" y1="10.8" x2="23.5" y2="17.2" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/><line x1="23.5" y1="10.8" x2="17.5" y2="17.2" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/></svg>';
 }
 
+function getHammerIconSvg() {
+    return '<svg class="idiomquest-reveal-hammer" viewBox="0 0 48 48" aria-hidden="true"><path d="M25.5 22.5 41 38c1.4 1.4 1.4 3.6 0 5-1.4 1.4-3.6 1.4-5 0L20.5 27.5l5-5Z" fill="#d98a2b" stroke="#0750a0" stroke-width="2.2" stroke-linejoin="round"/><rect x="9" y="8" width="24" height="12" rx="4" transform="rotate(-45 21 14)" fill="#58c4ff" stroke="#0750a0" stroke-width="2.4"/><rect x="12" y="10" width="16" height="4" rx="2" transform="rotate(-45 20 12)" fill="#ffffff" opacity="0.75"/></svg>';
+}
+
+function getEligibleUnsolvedTargets() {
+    const gs = idiomQuestGameplayState;
+    const targets = [];
+
+    for (let gIdx = 0; gIdx < gs.words.length; gIdx += 1) {
+        if (gs.solvedGroups[gIdx]) continue;
+        for (let lIdx = 0; lIdx < gs.words[gIdx].length; lIdx += 1) {
+            const isHinted = Boolean(gs.hintedBoxes[gIdx] && gs.hintedBoxes[gIdx][lIdx]);
+            const hasUserLetter = Boolean(gs.entries[gIdx] && gs.entries[gIdx][lIdx]);
+            if (!isHinted && !hasUserLetter) {
+                targets.push({ gIdx, lIdx });
+            }
+        }
+    }
+
+    return targets;
+}
+
 function refreshGameplayBoxesUi() {
     const gs = idiomQuestGameplayState;
+    const gameplayLayer = document.getElementById('idiomQuestGameplayLayer');
+    const hintBtn = document.getElementById('idiomQuestHintBtn');
+    const revealBtn = document.getElementById('idiomQuestRevealBtn');
+
+    if (gameplayLayer) {
+        gameplayLayer.classList.toggle('is-reveal-selecting', Boolean(gs.isRevealSelecting));
+    }
+
+    const eligibleTargets = getEligibleUnsolvedTargets();
+    const hasTargets = eligibleTargets.length > 0;
+    const lockedByBusy = gs.isLevelComplete || gs.isCheckingWrong || gs.isHammerAnimating;
+
+    if (hintBtn) {
+        hintBtn.disabled = lockedByBusy || gs.isRevealSelecting || !hasTargets || idiomQuestState.coins < IDIOM_QUEST_HINT_COST;
+    }
+
+    if (revealBtn) {
+        revealBtn.classList.toggle('is-selecting', Boolean(gs.isRevealSelecting));
+        revealBtn.disabled = lockedByBusy || gs.isRevealSelecting || !hasTargets || idiomQuestState.coins < IDIOM_QUEST_REVEAL_COST;
+    }
 
     for (let gIdx = 0; gIdx < gs.boxRefs.length; gIdx += 1) {
         const wordBoxes = gs.boxRefs[gIdx];
@@ -645,14 +693,22 @@ function refreshGameplayBoxesUi() {
         for (let lIdx = 0; lIdx < wordBoxes.length; lIdx += 1) {
             const boxEl = wordBoxes[lIdx];
             const letter = wordLetters[lIdx] || '';
+            const isBoxHinted = Boolean(gs.hintedBoxes[gIdx] && gs.hintedBoxes[gIdx][lIdx]);
+            const isBoxLocked = isGroupSolved || isBoxHinted;
+            const isRevealEligible = !isBoxLocked && !letter;
             const isCursorHere = !gs.isLevelComplete
                 && !gs.isCheckingWrong
+                && !gs.isRevealSelecting
+                && !gs.isHammerAnimating
+                && !isBoxLocked
                 && gIdx === gs.activeGroupIndex
                 && lIdx === gs.activeLetterIndex;
 
             boxEl.classList.toggle('has-letter', Boolean(letter));
-            boxEl.classList.toggle('is-solved', isGroupSolved);
+            boxEl.classList.toggle('is-solved', isBoxLocked);
             boxEl.classList.toggle('is-active-cursor', isCursorHere);
+            boxEl.classList.toggle('is-reveal-eligible', gs.isRevealSelecting && isRevealEligible);
+            boxEl.classList.toggle('is-reveal-disabled', gs.isRevealSelecting && !isRevealEligible);
 
             const existingCursor = boxEl.querySelector('.idiomquest-box-cursor');
             if (isCursorHere) {
@@ -676,10 +732,20 @@ function refreshGameplayBoxesUi() {
 
 function selectGameplayBox(groupIndex, letterIndex) {
     const gs = idiomQuestGameplayState;
-    if (gs.isLevelComplete || gs.isCheckingWrong) return;
+    if (gs.isLevelComplete || gs.isCheckingWrong || gs.isHammerAnimating) return;
     if (groupIndex < 0 || groupIndex >= gs.words.length) return;
-    if (gs.solvedGroups[groupIndex]) return;
     if (letterIndex < 0 || letterIndex >= gs.words[groupIndex].length) return;
+
+    if (gs.isRevealSelecting) {
+        const isLocked = gs.solvedGroups[groupIndex] || (gs.hintedBoxes[groupIndex] && gs.hintedBoxes[groupIndex][letterIndex]);
+        const isOccupied = Boolean(gs.entries[groupIndex][letterIndex]);
+        if (isLocked || isOccupied) return;
+        executeRevealOnBox(groupIndex, letterIndex);
+        return;
+    }
+
+    if (gs.solvedGroups[groupIndex]) return;
+    if (gs.hintedBoxes[groupIndex] && gs.hintedBoxes[groupIndex][letterIndex]) return;
 
     gs.activeGroupIndex = groupIndex;
     gs.activeLetterIndex = letterIndex;
@@ -689,13 +755,14 @@ function selectGameplayBox(groupIndex, letterIndex) {
 function findNextOpenBoxInGroup(groupIndex, startFromIndex) {
     const gs = idiomQuestGameplayState;
     const entries = gs.entries[groupIndex];
+    const hinted = gs.hintedBoxes[groupIndex] || [];
     if (!entries) return -1;
 
     for (let i = startFromIndex; i < entries.length; i += 1) {
-        if (!entries[i]) return i;
+        if (!entries[i] && !hinted[i]) return i;
     }
     for (let i = 0; i < startFromIndex; i += 1) {
-        if (!entries[i]) return i;
+        if (!entries[i] && !hinted[i]) return i;
     }
     return -1;
 }
@@ -709,6 +776,123 @@ function findNextUnsolvedGroup(fromGroupIndex) {
         if (!gs.solvedGroups[g]) return g;
     }
     return -1;
+}
+
+function applyRevealedLetterToBox(gIdx, lIdx, mode) {
+    const gs = idiomQuestGameplayState;
+    const expectedLetter = (gs.words[gIdx] && gs.words[gIdx][lIdx]) || '';
+    if (!expectedLetter) return;
+
+    gs.entries[gIdx][lIdx] = expectedLetter;
+    gs.hintedBoxes[gIdx][lIdx] = true;
+
+    const boxEl = gs.boxRefs[gIdx] && gs.boxRefs[gIdx][lIdx];
+    if (boxEl && mode === 'hint') {
+        boxEl.classList.remove('is-hint-burst');
+        void boxEl.offsetWidth;
+        boxEl.classList.add('is-hint-burst');
+
+        const ringEl = document.createElement('span');
+        ringEl.className = 'idiomquest-hint-burst-ring';
+        ringEl.setAttribute('aria-hidden', 'true');
+        boxEl.appendChild(ringEl);
+
+        setTimeout(() => {
+            ringEl.remove();
+            boxEl.classList.remove('is-hint-burst');
+        }, 600);
+    }
+
+    const entries = gs.entries[gIdx];
+    const isGroupFull = entries && entries.every((ch) => Boolean(ch));
+
+    if (isGroupFull) {
+        const prevActiveGroup = gs.activeGroupIndex;
+        gs.activeGroupIndex = gIdx;
+        refreshGameplayBoxesUi();
+        validateCurrentWordGroupAgainstJson();
+        if (!gs.isCheckingWrong && !gs.isLevelComplete && prevActiveGroup !== gIdx && !gs.solvedGroups[prevActiveGroup]) {
+            gs.activeGroupIndex = prevActiveGroup;
+            const openIdx = findNextOpenBoxInGroup(prevActiveGroup, 0);
+            if (openIdx !== -1) {
+                gs.activeLetterIndex = openIdx;
+            }
+            refreshGameplayBoxesUi();
+        }
+        return;
+    }
+
+    if (gs.activeGroupIndex === gIdx && gs.activeLetterIndex === lIdx) {
+        const nextOpen = findNextOpenBoxInGroup(gIdx, lIdx + 1);
+        if (nextOpen !== -1) {
+            gs.activeLetterIndex = nextOpen;
+        }
+    }
+
+    refreshGameplayBoxesUi();
+}
+
+function handleGameplayHintPress() {
+    const gs = idiomQuestGameplayState;
+    if (gs.isLevelComplete || gs.isCheckingWrong || gs.isRevealSelecting || gs.isHammerAnimating) return;
+    if (idiomQuestState.coins < IDIOM_QUEST_HINT_COST) return;
+
+    const targets = getEligibleUnsolvedTargets();
+    if (targets.length === 0) return;
+
+    idiomQuestState.coins -= IDIOM_QUEST_HINT_COST;
+    updateIdiomQuestCoins();
+    saveIdiomQuestState();
+
+    const chosen = targets[Math.floor(Math.random() * targets.length)];
+    applyRevealedLetterToBox(chosen.gIdx, chosen.lIdx, 'hint');
+}
+
+function handleGameplayRevealPress() {
+    const gs = idiomQuestGameplayState;
+    if (gs.isLevelComplete || gs.isCheckingWrong || gs.isRevealSelecting || gs.isHammerAnimating) return;
+    if (idiomQuestState.coins < IDIOM_QUEST_REVEAL_COST) return;
+
+    const targets = getEligibleUnsolvedTargets();
+    if (targets.length === 0) return;
+
+    idiomQuestState.coins -= IDIOM_QUEST_REVEAL_COST;
+    updateIdiomQuestCoins();
+    saveIdiomQuestState();
+
+    gs.isRevealSelecting = true;
+    refreshGameplayBoxesUi();
+}
+
+function executeRevealOnBox(gIdx, lIdx) {
+    const gs = idiomQuestGameplayState;
+    const boxEl = gs.boxRefs[gIdx] && gs.boxRefs[gIdx][lIdx];
+    if (!boxEl) return;
+
+    gs.isRevealSelecting = false;
+    gs.isHammerAnimating = true;
+    refreshGameplayBoxesUi();
+
+    boxEl.classList.remove('is-hammer-hit');
+    void boxEl.offsetWidth;
+    boxEl.classList.add('is-hammer-hit');
+    boxEl.insertAdjacentHTML('beforeend', getHammerIconSvg());
+    const hammerEl = boxEl.querySelector('.idiomquest-reveal-hammer');
+
+    if (gs.hammerTimerId) {
+        clearTimeout(gs.hammerTimerId);
+    }
+
+    gs.hammerTimerId = setTimeout(() => {
+        applyRevealedLetterToBox(gIdx, lIdx, 'reveal');
+        setTimeout(() => {
+            if (hammerEl) hammerEl.remove();
+            boxEl.classList.remove('is-hammer-hit');
+            gs.isHammerAnimating = false;
+            gs.hammerTimerId = null;
+            refreshGameplayBoxesUi();
+        }, 280);
+    }, 340);
 }
 
 function getCategoryProgressCount(categoryId, levelId) {
@@ -798,7 +982,8 @@ function validateCurrentWordGroupAgainstJson() {
             completeCurrentLevel();
         } else {
             gs.activeGroupIndex = nextGroup;
-            gs.activeLetterIndex = 0;
+            const nextBox = findNextOpenBoxInGroup(nextGroup, 0);
+            gs.activeLetterIndex = nextBox !== -1 ? nextBox : 0;
             refreshGameplayBoxesUi();
         }
         return;
@@ -821,8 +1006,10 @@ function validateCurrentWordGroupAgainstJson() {
         if (wrongGroupEl) {
             wrongGroupEl.classList.remove('is-wrong');
         }
-        gs.entries[gIdx] = Array(gs.words[gIdx].length).fill('');
-        gs.activeLetterIndex = 0;
+        const hinted = gs.hintedBoxes[gIdx] || [];
+        gs.entries[gIdx] = gs.words[gIdx].split('').map((ch, idx) => (hinted[idx] ? ch : ''));
+        const firstOpen = findNextOpenBoxInGroup(gIdx, 0);
+        gs.activeLetterIndex = firstOpen !== -1 ? firstOpen : 0;
         gs.isCheckingWrong = false;
         gs.wrongTimerId = null;
         refreshGameplayBoxesUi();
@@ -831,12 +1018,14 @@ function validateCurrentWordGroupAgainstJson() {
 
 function handleGameplayLetterPress(letter) {
     const gs = idiomQuestGameplayState;
-    if (gs.isLevelComplete || gs.isCheckingWrong) return;
+    if (gs.isLevelComplete || gs.isCheckingWrong || gs.isRevealSelecting || gs.isHammerAnimating) return;
 
     const gIdx = gs.activeGroupIndex;
     if (gs.solvedGroups[gIdx]) return;
 
     const lIdx = gs.activeLetterIndex;
+    if (gs.hintedBoxes[gIdx] && gs.hintedBoxes[gIdx][lIdx]) return;
+
     const cleanLetter = String(letter || '').toUpperCase().replace(/[^A-Z]/g, '');
     if (!cleanLetter) return;
 
@@ -855,25 +1044,28 @@ function handleGameplayLetterPress(letter) {
 
 function handleGameplayBackspacePress() {
     const gs = idiomQuestGameplayState;
-    if (gs.isLevelComplete || gs.isCheckingWrong) return;
+    if (gs.isLevelComplete || gs.isCheckingWrong || gs.isRevealSelecting || gs.isHammerAnimating) return;
 
     const gIdx = gs.activeGroupIndex;
     if (gs.solvedGroups[gIdx]) return;
 
     const entries = gs.entries[gIdx];
+    const hinted = gs.hintedBoxes[gIdx] || [];
     const lIdx = gs.activeLetterIndex;
 
-    if (entries[lIdx]) {
+    if (entries[lIdx] && !hinted[lIdx]) {
         entries[lIdx] = '';
         refreshGameplayBoxesUi();
         return;
     }
 
-    if (lIdx > 0) {
-        const prevIdx = lIdx - 1;
-        entries[prevIdx] = '';
-        gs.activeLetterIndex = prevIdx;
-        refreshGameplayBoxesUi();
+    for (let prevIdx = lIdx - 1; prevIdx >= 0; prevIdx -= 1) {
+        if (!hinted[prevIdx]) {
+            entries[prevIdx] = '';
+            gs.activeLetterIndex = prevIdx;
+            refreshGameplayBoxesUi();
+            return;
+        }
     }
 }
 
@@ -889,6 +1081,9 @@ function renderActiveGameplayLevel() {
     }
     if (idiomQuestGameplayState.completeTimerId) {
         clearTimeout(idiomQuestGameplayState.completeTimerId);
+    }
+    if (idiomQuestGameplayState.hammerTimerId) {
+        clearTimeout(idiomQuestGameplayState.hammerTimerId);
     }
 
     const photoImgEl = document.getElementById('idiomQuestPuzzlePhotoImg');
@@ -908,13 +1103,17 @@ function renderActiveGameplayLevel() {
         groupRefs: [],
         boxRefs: [],
         entries: words.map((w) => Array(w.length).fill('')),
+        hintedBoxes: words.map((w) => Array(w.length).fill(false)),
         solvedGroups: words.map(() => false),
         activeGroupIndex: 0,
         activeLetterIndex: 0,
         isCheckingWrong: false,
         isLevelComplete: false,
+        isRevealSelecting: false,
+        isHammerAnimating: false,
         wrongTimerId: null,
-        completeTimerId: null
+        completeTimerId: null,
+        hammerTimerId: null
     };
 
     const slotsContainer = document.getElementById('idiomQuestSentenceSlots');
@@ -1836,6 +2035,9 @@ function returnFromGameplayScreen() {
     if (idiomQuestGameplayState.completeTimerId) {
         clearTimeout(idiomQuestGameplayState.completeTimerId);
     }
+    if (idiomQuestGameplayState.hammerTimerId) {
+        clearTimeout(idiomQuestGameplayState.hammerTimerId);
+    }
     if (idiomQuestPreviousScreen === 'progress') {
         openIdiomQuestProgressScreen();
     } else {
@@ -1923,6 +2125,8 @@ function bindIdiomQuestEvents() {
     const completeHomeBtn = document.getElementById('idiomQuestCompleteHomeBtn');
     const doubleCoinsBtn = document.getElementById('idiomQuestDoubleCoinsBtn');
     const nextLevelBtn = document.getElementById('idiomQuestNextLevelBtn');
+    const hintBtn = document.getElementById('idiomQuestHintBtn');
+    const revealBtn = document.getElementById('idiomQuestRevealBtn');
     const musicBtn = document.getElementById('idiomQuestMusicBtn');
     const soundBtn = document.getElementById('idiomQuestSoundBtn');
 
@@ -1989,6 +2193,18 @@ function bindIdiomQuestEvents() {
     if (nextLevelBtn) {
         nextLevelBtn.addEventListener('click', () => {
             handleNextLevelClick();
+        });
+    }
+
+    if (hintBtn) {
+        hintBtn.addEventListener('click', () => {
+            handleGameplayHintPress();
+        });
+    }
+
+    if (revealBtn) {
+        revealBtn.addEventListener('click', () => {
+            handleGameplayRevealPress();
         });
     }
 
