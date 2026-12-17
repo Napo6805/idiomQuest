@@ -3,14 +3,41 @@
     {
       "id": 1,
       "category": "animals",
+      "categoryTitle": "Animals",
+      "categoryImage": "./assets/animals.webp",
       "image": "./assets/level-1.webp",
       "answer": "LET THE CAT OUT OF THE BAG",
-      "extraLetters": [
-        "M",
-        "P",
-        "S",
-        "N"
-      ],
+      "extraLetters": ["M", "P", "S", "N"],
+      "rewardCoins": 25
+    },
+    {
+      "id": 2,
+      "category": "animals",
+      "categoryTitle": "Animals",
+      "categoryImage": "./assets/animals.webp",
+      "image": "./assets/level-2.webp",
+      "answer": "BLACK HORSE",
+      "extraLetters": ["T", "M", "D", "P"],
+      "rewardCoins": 25
+    },
+    {
+      "id": 3,
+      "category": "animals",
+      "categoryTitle": "Animals",
+      "categoryImage": "./assets/animals.webp",
+      "image": "./assets/level-3.webp",
+      "answer": "SPILL THE BEANS",
+      "extraLetters": ["R", "C", "M", "O"],
+      "rewardCoins": 25
+    },
+    {
+      "id": 4,
+      "category": "animals",
+      "categoryTitle": "Animals",
+      "categoryImage": "./assets/animals.webp",
+      "image": "./assets/level-4.webp",
+      "answer": "ELEPHANT IN THE ROOM",
+      "extraLetters": ["S", "C", "D", "G"],
       "rewardCoins": 25
     }
   ]
