@@ -641,7 +641,7 @@ function getBackspaceIconSvg() {
 }
 
 function getHammerIconSvg() {
-    return '<svg class="idiomquest-reveal-hammer" viewBox="0 0 48 48" aria-hidden="true"><path d="M25.5 22.5 41 38c1.4 1.4 1.4 3.6 0 5-1.4 1.4-3.6 1.4-5 0L20.5 27.5l5-5Z" fill="#d98a2b" stroke="#0750a0" stroke-width="2.2" stroke-linejoin="round"/><rect x="9" y="8" width="24" height="12" rx="4" transform="rotate(-45 21 14)" fill="#58c4ff" stroke="#0750a0" stroke-width="2.4"/><rect x="12" y="10" width="16" height="4" rx="2" transform="rotate(-45 20 12)" fill="#ffffff" opacity="0.75"/></svg>';
+    return '<img src="./assets/reveals.webp" alt="" class="idiomquest-reveal-hammer" aria-hidden="true">';
 }
 
 function getEligibleUnsolvedTargets() {
