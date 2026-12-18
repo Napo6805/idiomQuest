@@ -418,6 +418,28 @@ const idiomQuestDefaultState = {
     }
 };
 
+function createFreshIdiomQuestState() {
+    return {
+        coins: idiomQuestDefaultState.coins,
+        hints: idiomQuestDefaultState.hints,
+        reveals: idiomQuestDefaultState.reveals,
+        completedLevels: [],
+        currentLevelId: 1,
+        musicEnabled: idiomQuestDefaultState.musicEnabled,
+        soundEnabled: idiomQuestDefaultState.soundEnabled,
+        language: idiomQuestDefaultState.language,
+        rewards: {
+            activeCategoryId: idiomQuestDefaultRewards.activeCategoryId,
+            dailyPlay: { ...idiomQuestDefaultRewards.dailyPlay },
+            freeCoins: { ...idiomQuestDefaultRewards.freeCoins },
+            fiveLevelSprint: { ...idiomQuestDefaultRewards.fiveLevelSprint },
+            pureWitStreak: { ...idiomQuestDefaultRewards.pureWitStreak },
+            categoryMaster: { ...idiomQuestDefaultRewards.categoryMaster },
+            allChallengesClaimed: idiomQuestDefaultRewards.allChallengesClaimed
+        }
+    };
+}
+
 let idiomQuestPreviousScreen = 'home';
 let idiomQuestLevelsList = [];
 let idiomQuestActiveLevelData = null;
@@ -455,23 +477,20 @@ function mergeRewardChallenge(savedItem, defaultItem) {
     };
 }
 
+function getStrictSequentialNextLevelId(completedList) {
+    const completedSet = new Set(Array.isArray(completedList) ? completedList : []);
+    let levelId = 1;
+    while (completedSet.has(levelId)) {
+        levelId += 1;
+    }
+    return levelId;
+}
+
 function loadIdiomQuestState() {
     try {
         const raw = localStorage.getItem(IDIOM_QUEST_STORAGE_KEY);
         if (!raw) {
-            return {
-                ...idiomQuestDefaultState,
-                completedLevels: [],
-                rewards: {
-                    activeCategoryId: idiomQuestDefaultRewards.activeCategoryId,
-                    dailyPlay: { ...idiomQuestDefaultRewards.dailyPlay },
-                    freeCoins: { ...idiomQuestDefaultRewards.freeCoins },
-                    fiveLevelSprint: { ...idiomQuestDefaultRewards.fiveLevelSprint },
-                    pureWitStreak: { ...idiomQuestDefaultRewards.pureWitStreak },
-                    categoryMaster: { ...idiomQuestDefaultRewards.categoryMaster },
-                    allChallengesClaimed: idiomQuestDefaultRewards.allChallengesClaimed
-                }
-            };
+            return createFreshIdiomQuestState();
         }
 
         const parsed = JSON.parse(raw);
@@ -482,9 +501,7 @@ function loadIdiomQuestState() {
         const completedLevels = Array.isArray(parsed.completedLevels)
             ? Array.from(new Set(parsed.completedLevels.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n > 0)))
             : [];
-        const currentLevelId = typeof parsed.currentLevelId === 'number' && parsed.currentLevelId > 0
-            ? parsed.currentLevelId
-            : idiomQuestDefaultState.currentLevelId;
+        const currentLevelId = getStrictSequentialNextLevelId(completedLevels);
 
         return {
             coins: typeof parsed.coins === 'number' ? parsed.coins : idiomQuestDefaultState.coins,
@@ -513,23 +530,26 @@ function loadIdiomQuestState() {
         };
     } catch (error) {
         console.error('idiomQuest: Could not load saved game state.', error);
-        return {
-            ...idiomQuestDefaultState,
-            completedLevels: [],
-            rewards: {
-                activeCategoryId: idiomQuestDefaultRewards.activeCategoryId,
-                dailyPlay: { ...idiomQuestDefaultRewards.dailyPlay },
-                freeCoins: { ...idiomQuestDefaultRewards.freeCoins },
-                fiveLevelSprint: { ...idiomQuestDefaultRewards.fiveLevelSprint },
-                pureWitStreak: { ...idiomQuestDefaultRewards.pureWitStreak },
-                categoryMaster: { ...idiomQuestDefaultRewards.categoryMaster },
-                allChallengesClaimed: idiomQuestDefaultRewards.allChallengesClaimed
-            }
-        };
+        return createFreshIdiomQuestState();
     }
 }
 
 const idiomQuestState = loadIdiomQuestState();
+
+function getStrictCurrentLevelId() {
+    const strictId = getStrictSequentialNextLevelId(idiomQuestState.completedLevels);
+    if (idiomQuestLevelsList.length > 0) {
+        const maxLevelId = idiomQuestLevelsList.reduce(
+            (max, lvl) => Math.max(max, Number(lvl.id) || 1),
+            1
+        );
+        const clampedId = Math.min(strictId, maxLevelId);
+        idiomQuestState.currentLevelId = clampedId;
+        return clampedId;
+    }
+    idiomQuestState.currentLevelId = strictId;
+    return strictId;
+}
 
 function saveIdiomQuestState() {
     try {
@@ -571,6 +591,56 @@ function saveIdiomQuestState() {
     } catch (error) {
         console.error('idiomQuest: Could not save game state.', error);
     }
+}
+
+/* COMPLETE ACCOUNT RESET (BRAND-NEW USER STATE) */
+function resetIdiomQuestAccountCompletely() {
+    if (idiomQuestGameplayState.wrongTimerId) {
+        clearTimeout(idiomQuestGameplayState.wrongTimerId);
+    }
+    if (idiomQuestGameplayState.completeTimerId) {
+        clearTimeout(idiomQuestGameplayState.completeTimerId);
+    }
+    stopDailyCountdownTimer();
+
+    try {
+        localStorage.removeItem(IDIOM_QUEST_STORAGE_KEY);
+    } catch (error) {
+        console.error('idiomQuest: Could not clear saved account storage.', error);
+    }
+
+    const freshState = createFreshIdiomQuestState();
+    idiomQuestState.coins = freshState.coins;
+    idiomQuestState.hints = freshState.hints;
+    idiomQuestState.reveals = freshState.reveals;
+    idiomQuestState.completedLevels = [];
+    idiomQuestState.currentLevelId = 1;
+    idiomQuestState.musicEnabled = freshState.musicEnabled;
+    idiomQuestState.soundEnabled = freshState.soundEnabled;
+    idiomQuestState.language = freshState.language;
+    idiomQuestState.rewards = freshState.rewards;
+
+    idiomQuestPreviousScreen = 'home';
+    idiomQuestLastCompletedInfo = null;
+
+    idiomQuestCategories.forEach((category, idx) => {
+        category.unlocked = idx === 0;
+        category.expanded = idx === 0;
+    });
+
+    if (idiomQuestLevelsList.length > 0) {
+        idiomQuestActiveLevelData = getLevelById(1) || idiomQuestLevelsList[0];
+    } else {
+        idiomQuestActiveLevelData = null;
+    }
+
+    syncDailyPlayState();
+    updateIdiomQuestCoins();
+    syncIdiomQuestAudioUi();
+    renderIdiomQuestProgressList();
+    renderIdiomQuestRewardsList();
+    renderIdiomQuestStoreList();
+    renderActiveGameplayLevel();
 }
 
 /* SYNC DAILY PLAY & CATEGORY REWARD RESET */
@@ -706,7 +776,8 @@ async function loadLevelsFromJson() {
             throw new Error('No levels found in level.json');
         }
         idiomQuestLevelsList = levelList;
-        idiomQuestActiveLevelData = getLevelById(idiomQuestState.currentLevelId) || levelList[0];
+        const strictCurrentId = getStrictCurrentLevelId();
+        idiomQuestActiveLevelData = getLevelById(strictCurrentId) || levelList[0];
         if (idiomQuestActiveLevelData) {
             const activeCat = idiomQuestActiveLevelData.category || getCategoryIdForLevelId(idiomQuestActiveLevelData.id);
             syncCategoryRewardsForCategory(activeCat);
@@ -1036,7 +1107,10 @@ function completeCurrentLevel() {
 
     idiomQuestState.coins += earnedCoins;
 
-    const nextLevelObj = getLevelById(levelNum + 1);
+    const nextSequentialId = getStrictCurrentLevelId();
+    const nextLevelObj = !idiomQuestState.completedLevels.includes(nextSequentialId)
+        ? getLevelById(nextSequentialId)
+        : null;
     idiomQuestState.currentLevelId = nextLevelObj ? Number(nextLevelObj.id) : levelNum;
 
     const completedCount = getCategoryProgressCount(categoryId, levelNum);
@@ -1379,9 +1453,9 @@ function handleDoubleCoinsClaim() {
 }
 
 function handleNextLevelClick() {
-    const info = idiomQuestLastCompletedInfo;
-    if (info && info.hasNextLevel && info.nextLevelId) {
-        const nextLevel = getLevelById(info.nextLevelId);
+    const strictNextId = getStrictCurrentLevelId();
+    if (!idiomQuestState.completedLevels.includes(strictNextId)) {
+        const nextLevel = getLevelById(strictNextId);
         if (nextLevel) {
             const nextCat = String(nextLevel.category || getCategoryIdForLevelId(nextLevel.id));
             syncCategoryRewardsForCategory(nextCat);
@@ -1389,7 +1463,7 @@ function handleNextLevelClick() {
             idiomQuestActiveLevelData = nextLevel;
             idiomQuestState.currentLevelId = Number(nextLevel.id);
             saveIdiomQuestState();
-            openIdiomQuestGameplayScreen(idiomQuestPreviousScreen, false);
+            openIdiomQuestGameplayScreen(idiomQuestPreviousScreen, true);
             return;
         }
     }
@@ -1762,7 +1836,7 @@ function getLevelImageSrc(levelNum) {
 }
 
 function isCategoryUnlocked(category) {
-    if (category.unlocked) return true;
+    if (category.startLevel === 1) return true;
     const prevCategoryStart = category.startLevel - 25;
     if (prevCategoryStart < 1) return true;
     for (let lvl = prevCategoryStart; lvl < category.startLevel; lvl += 1) {
@@ -1773,13 +1847,10 @@ function isCategoryUnlocked(category) {
     return true;
 }
 
-function isLevelSlotAccessible(category, levelNum) {
+function isLevelPlayableNow(category, levelNum) {
     if (!isCategoryUnlocked(category)) return false;
-    if (levelNum === category.startLevel) return true;
-    if (idiomQuestState.completedLevels.includes(levelNum)) return true;
-    if (idiomQuestState.completedLevels.includes(levelNum - 1)) return true;
-    if (Number(idiomQuestState.currentLevelId) === levelNum) return true;
-    return false;
+    if (idiomQuestState.completedLevels.includes(levelNum)) return false;
+    return levelNum === getStrictCurrentLevelId();
 }
 
 function renderIdiomQuestProgressList() {
@@ -1830,18 +1901,21 @@ function renderIdiomQuestProgressList() {
             const slotBtn = document.createElement('button');
             slotBtn.type = 'button';
             const isCompleted = idiomQuestState.completedLevels.includes(levelNum);
-            const isSlotUnlocked = isLevelSlotAccessible(category, levelNum);
+            const isCurrentPlayable = !isCompleted && isLevelPlayableNow(category, levelNum);
             const levelImgSrc = getLevelImageSrc(levelNum);
 
+            slotBtn.disabled = !isCurrentPlayable;
+            slotBtn.setAttribute('aria-disabled', String(!isCurrentPlayable));
+
             slotBtn.className = 'idiomquest-level-slot'
-                + (isCompleted ? ' is-completed' : (isSlotUnlocked ? ' is-unlocked' : ' is-locked'))
+                + (isCompleted ? ' is-completed' : (isCurrentPlayable ? ' is-unlocked' : ' is-locked'))
                 + (levelImgSrc ? ' has-photo' : '');
 
             const labelText = isCompleted
                 ? String(levelNum)
-                : (isSlotUnlocked && levelNum === 1 ? 'START' : String(levelNum));
+                : (isCurrentPlayable && levelNum === 1 ? 'START' : String(levelNum));
 
-            const lockOverlay = isSlotUnlocked ? '' : getLockIconSvg();
+            const lockOverlay = (isCompleted || isCurrentPlayable) ? '' : getLockIconSvg();
             const photoMarkup = levelImgSrc
                 ? `<img src="${levelImgSrc}" alt="Level ${levelNum}" class="idiomquest-level-slot-img" loading="lazy"><span class="idiomquest-level-slot-scrim" aria-hidden="true"></span>`
                 : '';
@@ -1860,19 +1934,22 @@ function renderIdiomQuestProgressList() {
                 }
             }
 
-            slotBtn.addEventListener('click', () => {
-                const matchedLevel = getLevelById(levelNum);
-                if (isSlotUnlocked && matchedLevel) {
+            if (isCurrentPlayable) {
+                slotBtn.addEventListener('click', () => {
+                    if (idiomQuestState.completedLevels.includes(levelNum)) return;
+                    if (levelNum !== getStrictCurrentLevelId()) return;
+
+                    const matchedLevel = getLevelById(levelNum);
+                    if (!matchedLevel) return;
+
                     const selectedCat = String(matchedLevel.category || getCategoryIdForLevelId(matchedLevel.id));
                     syncCategoryRewardsForCategory(selectedCat);
                     idiomQuestActiveLevelData = matchedLevel;
                     idiomQuestState.currentLevelId = Number(matchedLevel.id);
                     saveIdiomQuestState();
-                    openIdiomQuestGameplayScreen('progress', false);
-                } else {
-                    console.log('idiomQuest: Progress slot clicked:', category.id, 'Level', levelNum);
-                }
-            });
+                    openIdiomQuestGameplayScreen('progress', true);
+                });
+            }
 
             slotsGrid.appendChild(slotBtn);
         }
@@ -2023,7 +2100,7 @@ function renderIdiomQuestStoreList() {
     idiomQuestStoreSections.forEach((sectionGroup) => {
         const sectionLabel = document.createElement('div');
         sectionLabel.className = 'idiomquest-store-section-label';
-        sectionLabel.textContent = sectionGroup.section.toUpperCase();
+        sectionLabel.textContent = sectionGroup.section;
         listEl.appendChild(sectionLabel);
 
         sectionGroup.items.forEach((item) => {
@@ -2069,112 +2146,112 @@ function renderIdiomQuestStoreList() {
                 meta.appendChild(subEl);
             }
 
+            const buyBtn = createStoreBuyButton(item);
+
             card.appendChild(iconWrap);
             card.appendChild(divider);
             card.appendChild(meta);
-            card.appendChild(createStoreBuyButton(item));
+            card.appendChild(buyBtn);
             listEl.appendChild(card);
         });
     });
 }
 
 function handleIdiomQuestStorePurchase(item) {
+    if (!item) return;
+
     if (item.type === 'coin' && typeof item.coins === 'number') {
         idiomQuestState.coins += item.coins;
         updateIdiomQuestCoins();
         saveIdiomQuestState();
     }
-    console.log('idiomQuest: Store purchase triggered:', item.id, item.price);
+
+    console.log('idiomQuest: Store item selected:', item.id, item.price);
 }
 
-/* SCREEN TRANSITIONS */
-function hideAllOverlayScreens(exceptLayerId) {
-    if (exceptLayerId !== 'idiomQuestRewardsLayer') {
-        stopDailyCountdownTimer();
-    }
-
-    const layerIds = [
+/* SCREEN SWITCHING */
+function hideAllIdiomQuestLayers() {
+    const layers = [
+        'idiomQuestLogoScreen',
         'idiomQuestLoadingLayer',
         'idiomQuestHomeLayer',
-        'idiomQuestProgressLayer',
-        'idiomQuestStoreLayer',
-        'idiomQuestRewardsLayer',
         'idiomQuestSettingsLayer',
+        'idiomQuestProgressLayer',
+        'idiomQuestRewardsLayer',
+        'idiomQuestStoreLayer',
         'idiomQuestGameplayLayer',
         'idiomQuestCompleteLayer'
     ];
-
-    layerIds.forEach((id) => {
-        if (id !== exceptLayerId) {
-            const el = document.getElementById(id);
-            if (el) el.classList.remove('is-active');
-        }
+    layers.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('is-active');
     });
+    stopDailyCountdownTimer();
 }
 
-function showIdiomQuestLoadingScreen() {
-    const logoScreen = document.getElementById('idiomQuestLogoScreen');
-    const bgImg = document.getElementById('idiomQuestBgImg');
-    const loadingLayer = document.getElementById('idiomQuestLoadingLayer');
-
-    if (logoScreen) logoScreen.classList.remove('is-active');
-    if (bgImg) bgImg.classList.add('is-active');
-    if (loadingLayer) loadingLayer.classList.add('is-active');
-
-    startIdiomQuestLoadingBar();
-}
-
-/* LOADING BAR */
-function startIdiomQuestLoadingBar() {
-    const fillEl = document.getElementById('idiomQuestProgressFill');
-    const textEl = document.getElementById('idiomQuestLoadingText');
-
-    let progress = 0;
-    let dots = 0;
-    const totalTime = 2400;
-    const stepTime = 25;
-    const stepIncrement = 100 / (totalTime / stepTime);
-
-    const dotsTimer = setInterval(() => {
-        dots = (dots % 3) + 1;
-        if (textEl) {
-            textEl.textContent = 'LOADING' + '.'.repeat(dots);
-        }
-    }, 380);
-
-    const progressTimer = setInterval(() => {
-        progress = Math.min(100, progress + stepIncrement);
-        if (fillEl) {
-            fillEl.style.width = `${Math.floor(progress)}%`;
-        }
-
-        if (progress >= 100) {
-            clearInterval(progressTimer);
-            clearInterval(dotsTimer);
-            setTimeout(showIdiomQuestHomeScreen, 350);
-        }
-    }, stepTime);
-}
-
-/* HOME SCREEN */
 function showIdiomQuestHomeScreen() {
-    const homeLayer = document.getElementById('idiomQuestHomeLayer');
     const bgImg = document.getElementById('idiomQuestBgImg');
+    const homeLayer = document.getElementById('idiomQuestHomeLayer');
 
-    hideAllOverlayScreens('idiomQuestHomeLayer');
+    hideAllIdiomQuestLayers();
     if (bgImg) bgImg.classList.add('is-active');
     if (homeLayer) homeLayer.classList.add('is-active');
 }
 
-/* PROGRESS SCREEN */
-function openIdiomQuestProgressScreen() {
+function openIdiomQuestSettingsScreen(fromScreen) {
+    idiomQuestPreviousScreen = fromScreen || 'home';
+    const settingsLayer = document.getElementById('idiomQuestSettingsLayer');
+
+    syncIdiomQuestAudioUi();
+    hideAllIdiomQuestLayers();
+    if (settingsLayer) settingsLayer.classList.add('is-active');
+}
+
+function closeIdiomQuestSettingsScreen() {
+    closeIdiomQuestDeleteModal();
+    if (idiomQuestPreviousScreen === 'gameplay') {
+        openIdiomQuestGameplayScreen('home', false);
+    } else if (idiomQuestPreviousScreen === 'progress') {
+        openIdiomQuestProgressScreen('home');
+    } else if (idiomQuestPreviousScreen === 'rewards') {
+        openIdiomQuestRewardsScreen('home');
+    } else if (idiomQuestPreviousScreen === 'store') {
+        openIdiomQuestStoreScreen('home');
+    } else {
+        showIdiomQuestHomeScreen();
+    }
+}
+
+/* DELETE ACCOUNT MODAL CONTROLS */
+function openIdiomQuestDeleteModal() {
+    const modal = document.getElementById('idiomQuestDeleteModal');
+    if (modal) {
+        modal.classList.add('is-active');
+    }
+}
+
+function closeIdiomQuestDeleteModal() {
+    const modal = document.getElementById('idiomQuestDeleteModal');
+    if (modal) {
+        modal.classList.remove('is-active');
+    }
+}
+
+function confirmIdiomQuestDeleteAccount() {
+    closeIdiomQuestDeleteModal();
+    resetIdiomQuestAccountCompletely();
+    showIdiomQuestHomeScreen();
+}
+
+function openIdiomQuestProgressScreen(fromScreen) {
+    idiomQuestPreviousScreen = fromScreen || 'home';
     const progressLayer = document.getElementById('idiomQuestProgressLayer');
-    const bgImg = document.getElementById('idiomQuestBgImg');
+    const progressList = document.getElementById('idiomQuestProgressList');
 
     renderIdiomQuestProgressList();
+    if (progressList) progressList.scrollTop = 0;
 
-    hideAllOverlayScreens('idiomQuestProgressLayer');
-    if (bgImg) bgImg.classList.add('is-active');
+    hideAllIdiomQuestLayers();
     if (progressLayer) progressLayer.classList.add('is-active');
 }
 
@@ -2182,59 +2259,34 @@ function closeIdiomQuestProgressScreen() {
     showIdiomQuestHomeScreen();
 }
 
-/* GAMEPLAY SCREEN */
-function openIdiomQuestGameplayScreen(sourceScreen = 'home', syncLevelToCurrent = true) {
-    idiomQuestPreviousScreen = sourceScreen;
-
-    if (syncLevelToCurrent && idiomQuestLevelsList.length > 0) {
-        idiomQuestActiveLevelData = getLevelById(idiomQuestState.currentLevelId) || idiomQuestLevelsList[0];
-    }
-
-    const gameplayLayer = document.getElementById('idiomQuestGameplayLayer');
-    const bgImg = document.getElementById('idiomQuestBgImg');
+function openIdiomQuestRewardsScreen(fromScreen) {
+    idiomQuestPreviousScreen = fromScreen || 'home';
+    const rewardsLayer = document.getElementById('idiomQuestRewardsLayer');
+    const rewardsList = document.getElementById('idiomQuestRewardsList');
 
     updateIdiomQuestCoins();
-    renderActiveGameplayLevel();
+    renderIdiomQuestRewardsList();
+    if (rewardsList) rewardsList.scrollTop = 0;
 
-    hideAllOverlayScreens('idiomQuestGameplayLayer');
-    if (bgImg) bgImg.classList.add('is-active');
-    if (gameplayLayer) gameplayLayer.classList.add('is-active');
+    hideAllIdiomQuestLayers();
+    if (rewardsLayer) rewardsLayer.classList.add('is-active');
+    startDailyCountdownTimer();
 }
 
-/* LEVEL COMPLETED SCREEN */
-function openIdiomQuestCompleteScreen() {
-    const completeLayer = document.getElementById('idiomQuestCompleteLayer');
-    const bgImg = document.getElementById('idiomQuestBgImg');
-
-    updateIdiomQuestCoins();
-    renderCompleteScreen();
-
-    hideAllOverlayScreens('idiomQuestCompleteLayer');
-    if (bgImg) bgImg.classList.add('is-active');
-    if (completeLayer) completeLayer.classList.add('is-active');
+function closeIdiomQuestRewardsScreen() {
+    showIdiomQuestHomeScreen();
 }
 
-function returnFromGameplayScreen() {
-    if (idiomQuestGameplayState.completeTimerId) {
-        clearTimeout(idiomQuestGameplayState.completeTimerId);
-    }
-    if (idiomQuestPreviousScreen === 'progress') {
-        openIdiomQuestProgressScreen();
-    } else {
-        showIdiomQuestHomeScreen();
-    }
-}
-
-/* STORE SCREEN */
-function openIdiomQuestStoreScreen() {
+function openIdiomQuestStoreScreen(fromScreen) {
+    idiomQuestPreviousScreen = fromScreen || 'home';
     const storeLayer = document.getElementById('idiomQuestStoreLayer');
-    const bgImg = document.getElementById('idiomQuestBgImg');
+    const storeList = document.getElementById('idiomQuestStoreList');
 
     updateIdiomQuestCoins();
     renderIdiomQuestStoreList();
+    if (storeList) storeList.scrollTop = 0;
 
-    hideAllOverlayScreens('idiomQuestStoreLayer');
-    if (bgImg) bgImg.classList.add('is-active');
+    hideAllIdiomQuestLayers();
     if (storeLayer) storeLayer.classList.add('is-active');
 }
 
@@ -2242,141 +2294,196 @@ function closeIdiomQuestStoreScreen() {
     showIdiomQuestHomeScreen();
 }
 
-/* REWARDS SCREEN */
-function openIdiomQuestRewardsScreen() {
-    const rewardsLayer = document.getElementById('idiomQuestRewardsLayer');
-    const bgImg = document.getElementById('idiomQuestBgImg');
+function openIdiomQuestGameplayScreen(fromScreen, shouldReloadLevel = true) {
+    idiomQuestPreviousScreen = fromScreen || 'home';
+    const gameplayLayer = document.getElementById('idiomQuestGameplayLayer');
 
-    updateIdiomQuestCoins();
-    renderIdiomQuestRewardsList();
-
-    hideAllOverlayScreens('idiomQuestRewardsLayer');
-    if (bgImg) bgImg.classList.add('is-active');
-    if (rewardsLayer) rewardsLayer.classList.add('is-active');
-
-    startDailyCountdownTimer();
-}
-
-function closeIdiomQuestRewardsScreen() {
-    stopDailyCountdownTimer();
-    showIdiomQuestHomeScreen();
-}
-
-/* SETTINGS SCREEN */
-function openIdiomQuestSettingsScreen() {
-    const settingsLayer = document.getElementById('idiomQuestSettingsLayer');
-    const bgImg = document.getElementById('idiomQuestBgImg');
-
-    updateIdiomQuestCoins();
-    syncIdiomQuestAudioUi();
-
-    hideAllOverlayScreens('idiomQuestSettingsLayer');
-    if (bgImg) bgImg.classList.add('is-active');
-    if (settingsLayer) settingsLayer.classList.add('is-active');
-}
-
-function closeIdiomQuestSettingsScreen() {
-    showIdiomQuestHomeScreen();
-}
-
-function toggleIdiomQuestAudio(type) {
-    if (type === 'music') {
-        idiomQuestState.musicEnabled = !idiomQuestState.musicEnabled;
-    } else if (type === 'sound') {
-        idiomQuestState.soundEnabled = !idiomQuestState.soundEnabled;
+    const strictCurrentId = getStrictCurrentLevelId();
+    const strictLevelData = getLevelById(strictCurrentId) || idiomQuestLevelsList[0] || null;
+    if (strictLevelData) {
+        idiomQuestActiveLevelData = strictLevelData;
     }
-    syncIdiomQuestAudioUi();
+
+    updateIdiomQuestCoins();
+    if (shouldReloadLevel) {
+        renderActiveGameplayLevel();
+    }
+
+    hideAllIdiomQuestLayers();
+    if (gameplayLayer) gameplayLayer.classList.add('is-active');
+}
+
+function openIdiomQuestCompleteScreen() {
+    const completeLayer = document.getElementById('idiomQuestCompleteLayer');
+
+    updateIdiomQuestCoins();
+    renderCompleteScreen();
+
+    hideAllIdiomQuestLayers();
+    if (completeLayer) completeLayer.classList.add('is-active');
+}
+
+/* SEQUENCE CONTROLLER */
+function startIdiomQuestSequence() {
+    const logoScreen = document.getElementById('idiomQuestLogoScreen');
+    const bgImg = document.getElementById('idiomQuestBgImg');
+    const loadingLayer = document.getElementById('idiomQuestLoadingLayer');
+    const progressFill = document.getElementById('idiomQuestProgressFill');
+
+    if (!logoScreen || !bgImg || !loadingLayer || !progressFill) {
+        return;
+    }
+
+    const logoVisibleMs = 1750;
+    const fadeDurationMs = 450;
+    const loadingDurationMs = 2000;
+
+    setTimeout(() => {
+        logoScreen.classList.remove('is-active');
+        bgImg.classList.add('is-active');
+        loadingLayer.classList.add('is-active');
+
+        setTimeout(() => {
+            const startTime = performance.now();
+
+            function animateLoadingBar(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min((elapsed / loadingDurationMs) * 100, 100);
+                progressFill.style.width = `${progress}%`;
+
+                if (progress < 100) {
+                    requestAnimationFrame(animateLoadingBar);
+                } else {
+                    setTimeout(() => {
+                        showIdiomQuestHomeScreen();
+                    }, 160);
+                }
+            }
+
+            requestAnimationFrame(animateLoadingBar);
+        }, fadeDurationMs * 0.45);
+    }, logoVisibleMs);
+}
+
+/* EVENT WIRING */
+function initIdiomQuestMenu() {
+    lockIdiomQuestPortrait();
+    syncDailyPlayState();
     saveIdiomQuestState();
-}
+    updateIdiomQuestCoins();
+    syncIdiomQuestAudioUi();
+    loadLevelsFromJson();
 
-function handleIdiomQuestSettingsOption(option) {
-    console.log('idiomQuest: Settings option clicked:', option);
-}
-
-function handleIdiomQuestSettingsFooter(action) {
-    console.log('idiomQuest: Settings footer action:', action);
-}
-
-/* BUTTON EVENTS */
-function bindIdiomQuestEvents() {
+    const playBtn = document.getElementById('idiomQuestPlayBtn');
     const settingsBtn = document.getElementById('idiomQuestSettingsBtn');
     const closeSettingsBtn = document.getElementById('idiomQuestCloseSettingsBtn');
+    const musicBtn = document.getElementById('idiomQuestMusicBtn');
+    const soundBtn = document.getElementById('idiomQuestSoundBtn');
+    const languageCard = document.getElementById('idiomQuestLanguageCard');
+    const helpCard = document.getElementById('idiomQuestHelpCard');
+    const statsBtn = document.getElementById('idiomQuestStatsBtn');
     const closeProgressBtn = document.getElementById('idiomQuestCloseProgressBtn');
-    const closeStoreBtn = document.getElementById('idiomQuestCloseStoreBtn');
+    const giftBtn = document.getElementById('idiomQuestGiftBtn');
     const closeRewardsBtn = document.getElementById('idiomQuestCloseRewardsBtn');
+    const storeBtn = document.getElementById('idiomQuestStoreBtn');
+    const closeStoreBtn = document.getElementById('idiomQuestCloseStoreBtn');
     const gameplayHomeBtn = document.getElementById('idiomQuestGameplayHomeBtn');
-    const completeHomeBtn = document.getElementById('idiomQuestCompleteHomeBtn');
-    const doubleCoinsBtn = document.getElementById('idiomQuestDoubleCoinsBtn');
-    const nextLevelBtn = document.getElementById('idiomQuestNextLevelBtn');
     const hintBtn = document.getElementById('idiomQuestHintBtn');
     const revealBtn = document.getElementById('idiomQuestRevealBtn');
     const revealCancelBtn = document.getElementById('idiomQuestRevealCancelBtn');
-    const musicBtn = document.getElementById('idiomQuestMusicBtn');
-    const soundBtn = document.getElementById('idiomQuestSoundBtn');
+    const completeHomeBtn = document.getElementById('idiomQuestCompleteHomeBtn');
+    const doubleCoinsBtn = document.getElementById('idiomQuestDoubleCoinsBtn');
+    const nextLevelBtn = document.getElementById('idiomQuestNextLevelBtn');
+    const deleteModal = document.getElementById('idiomQuestDeleteModal');
+    const deleteCloseBtn = document.getElementById('idiomQuestDeleteCloseBtn');
+    const deleteNoBtn = document.getElementById('idiomQuestDeleteNoBtn');
+    const deleteYesBtn = document.getElementById('idiomQuestDeleteYesBtn');
 
-    const playBtn = document.getElementById('idiomQuestPlayBtn');
-    const statsBtn = document.getElementById('idiomQuestStatsBtn');
-    const giftBtn = document.getElementById('idiomQuestGiftBtn');
-    const storeBtn = document.getElementById('idiomQuestStoreBtn');
+    if (playBtn) {
+        playBtn.addEventListener('click', () => {
+            openIdiomQuestGameplayScreen('home', true);
+        });
+    }
 
     if (settingsBtn) {
         settingsBtn.addEventListener('click', () => {
-            openIdiomQuestSettingsScreen();
-            console.log('idiomQuest: Settings opened');
+            openIdiomQuestSettingsScreen('home');
         });
     }
 
     if (closeSettingsBtn) {
         closeSettingsBtn.addEventListener('click', () => {
             closeIdiomQuestSettingsScreen();
-            console.log('idiomQuest: Settings closed');
+        });
+    }
+
+    if (musicBtn) {
+        musicBtn.addEventListener('click', () => {
+            idiomQuestState.musicEnabled = !idiomQuestState.musicEnabled;
+            syncIdiomQuestAudioUi();
+            saveIdiomQuestState();
+        });
+    }
+
+    if (soundBtn) {
+        soundBtn.addEventListener('click', () => {
+            idiomQuestState.soundEnabled = !idiomQuestState.soundEnabled;
+            syncIdiomQuestAudioUi();
+            saveIdiomQuestState();
+        });
+    }
+
+    if (languageCard) {
+        languageCard.addEventListener('click', () => {
+            console.log('idiomQuest: Language option selected');
+        });
+    }
+
+    if (helpCard) {
+        helpCard.addEventListener('click', () => {
+            console.log('idiomQuest: Help option selected');
+        });
+    }
+
+    if (statsBtn) {
+        statsBtn.addEventListener('click', () => {
+            openIdiomQuestProgressScreen('home');
         });
     }
 
     if (closeProgressBtn) {
         closeProgressBtn.addEventListener('click', () => {
             closeIdiomQuestProgressScreen();
-            console.log('idiomQuest: Progress closed');
         });
     }
 
-    if (closeStoreBtn) {
-        closeStoreBtn.addEventListener('click', () => {
-            closeIdiomQuestStoreScreen();
-            console.log('idiomQuest: Store closed');
+    if (giftBtn) {
+        giftBtn.addEventListener('click', () => {
+            openIdiomQuestRewardsScreen('home');
         });
     }
 
     if (closeRewardsBtn) {
         closeRewardsBtn.addEventListener('click', () => {
             closeIdiomQuestRewardsScreen();
-            console.log('idiomQuest: Rewards closed');
+        });
+    }
+
+    if (storeBtn) {
+        storeBtn.addEventListener('click', () => {
+            openIdiomQuestStoreScreen('home');
+        });
+    }
+
+    if (closeStoreBtn) {
+        closeStoreBtn.addEventListener('click', () => {
+            closeIdiomQuestStoreScreen();
         });
     }
 
     if (gameplayHomeBtn) {
         gameplayHomeBtn.addEventListener('click', () => {
-            returnFromGameplayScreen();
-            console.log('idiomQuest: Returned from gameplay to previous screen');
-        });
-    }
-
-    if (completeHomeBtn) {
-        completeHomeBtn.addEventListener('click', () => {
             showIdiomQuestHomeScreen();
-            console.log('idiomQuest: Returned home from completed screen');
-        });
-    }
-
-    if (doubleCoinsBtn) {
-        doubleCoinsBtn.addEventListener('click', () => {
-            handleDoubleCoinsClaim();
-        });
-    }
-
-    if (nextLevelBtn) {
-        nextLevelBtn.addEventListener('click', () => {
-            handleNextLevelClick();
         });
     }
 
@@ -2398,76 +2505,94 @@ function bindIdiomQuestEvents() {
         });
     }
 
-    if (musicBtn) {
-        musicBtn.addEventListener('click', () => {
-            toggleIdiomQuestAudio('music');
-            console.log('idiomQuest: Music toggled ->', idiomQuestState.musicEnabled);
+    if (completeHomeBtn) {
+        completeHomeBtn.addEventListener('click', () => {
+            showIdiomQuestHomeScreen();
         });
     }
 
-    if (soundBtn) {
-        soundBtn.addEventListener('click', () => {
-            toggleIdiomQuestAudio('sound');
-            console.log('idiomQuest: Sound toggled ->', idiomQuestState.soundEnabled);
+    if (doubleCoinsBtn) {
+        doubleCoinsBtn.addEventListener('click', () => {
+            handleDoubleCoinsClaim();
         });
     }
 
-    document.querySelectorAll('.idiomquest-settings-card').forEach((card) => {
-        card.addEventListener('click', () => handleIdiomQuestSettingsOption(card.dataset.option));
-    });
+    if (nextLevelBtn) {
+        nextLevelBtn.addEventListener('click', () => {
+            handleNextLevelClick();
+        });
+    }
+
+    if (deleteCloseBtn) {
+        deleteCloseBtn.addEventListener('click', () => {
+            closeIdiomQuestDeleteModal();
+        });
+    }
+
+    if (deleteNoBtn) {
+        deleteNoBtn.addEventListener('click', () => {
+            closeIdiomQuestDeleteModal();
+        });
+    }
+
+    if (deleteYesBtn) {
+        deleteYesBtn.addEventListener('click', () => {
+            confirmIdiomQuestDeleteAccount();
+        });
+    }
+
+    if (deleteModal) {
+        deleteModal.addEventListener('click', (event) => {
+            if (event.target === deleteModal) {
+                closeIdiomQuestDeleteModal();
+            }
+        });
+    }
 
     document.querySelectorAll('.idiomquest-footer-btn').forEach((btn) => {
-        btn.addEventListener('click', () => handleIdiomQuestSettingsFooter(btn.dataset.footer));
+        btn.addEventListener('click', () => {
+            const action = btn.dataset.footer;
+            if (action === 'delete-account') {
+                openIdiomQuestDeleteModal();
+                return;
+            }
+            console.log('idiomQuest footer link clicked:', action);
+        });
     });
 
-    if (playBtn) {
-        playBtn.addEventListener('click', () => {
-            openIdiomQuestGameplayScreen('home', true);
-            console.log('idiomQuest: PLAY clicked -> Active level opened');
-        });
-    }
+    document.addEventListener('keydown', (event) => {
+        const modal = document.getElementById('idiomQuestDeleteModal');
+        if (modal && modal.classList.contains('is-active')) {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeIdiomQuestDeleteModal();
+            }
+            return;
+        }
 
-    if (statsBtn) {
-        statsBtn.addEventListener('click', () => {
-            openIdiomQuestProgressScreen();
-            console.log('idiomQuest: Progress opened');
-        });
-    }
+        const gameplayLayer = document.getElementById('idiomQuestGameplayLayer');
+        if (!gameplayLayer || !gameplayLayer.classList.contains('is-active')) return;
 
-    if (giftBtn) {
-        giftBtn.addEventListener('click', () => {
-            openIdiomQuestRewardsScreen();
-            console.log('idiomQuest: Rewards opened');
-        });
-    }
+        if (event.key === 'Escape' && idiomQuestGameplayState.isRevealSelecting) {
+            event.preventDefault();
+            cancelGameplayRevealSelection();
+        } else if (event.key === 'Backspace') {
+            event.preventDefault();
+            handleGameplayBackspacePress();
+        } else if (/^[a-zA-Z]$/.test(event.key)) {
+            event.preventDefault();
+            handleGameplayLetterPress(event.key.toUpperCase());
+        }
+    });
 
-    if (storeBtn) {
-        storeBtn.addEventListener('click', () => {
-            openIdiomQuestStoreScreen();
-            console.log('idiomQuest: Store opened');
-        });
-    }
+    window.addEventListener('orientationchange', lockIdiomQuestPortrait);
+    window.addEventListener('resize', lockIdiomQuestPortrait);
+
+    startIdiomQuestSequence();
 }
 
-/* APPLICATION STARTUP */
-window.addEventListener('load', async () => {
-    lockIdiomQuestPortrait();
-    syncDailyPlayState();
-    updateIdiomQuestCoins();
-    syncIdiomQuestAudioUi();
-    await loadLevelsFromJson();
-    renderIdiomQuestProgressList();
-    renderIdiomQuestStoreList();
-    renderIdiomQuestRewardsList();
-    renderActiveGameplayLevel();
-    bindIdiomQuestEvents();
-
-    setTimeout(() => {
-        showIdiomQuestLoadingScreen();
-    }, 3000);
-});
-
-/* ORIENTATION CHANGE */
-window.addEventListener('orientationchange', () => {
-    lockIdiomQuestPortrait();
-});
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initIdiomQuestMenu);
+} else {
+    initIdiomQuestMenu();
+}
