@@ -1979,6 +1979,13 @@
             display: block;
         }
 
+        .idiomquest-slots-section {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
         .idiomquest-sentence-slots {
             width: 100%;
             display: flex;
@@ -1989,6 +1996,23 @@
             column-gap: 14px;
             row-gap: 7px;
             padding: 0;
+        }
+
+        .idiomquest-reveal-prompt {
+            display: none;
+            width: 100%;
+            text-align: right;
+            color: #0750a0;
+            font-size: 0.65rem;
+            font-weight: 800;
+            line-height: 1.1;
+            background: none;
+            border: none;
+            padding: 0;
+        }
+
+        .idiomquest-gameplay-layer.is-reveal-selecting .idiomquest-reveal-prompt {
+            display: block;
         }
 
         .idiomquest-word-group {
@@ -2973,7 +2997,10 @@
                     <img src="./assets/level-1.webp" alt="Idiom Clue" class="idiomquest-puzzle-photo-img" id="idiomQuestPuzzlePhotoImg">
                 </div>
 
-                <div class="idiomquest-sentence-slots" id="idiomQuestSentenceSlots" aria-label="Idiom word boxes"></div>
+                <div class="idiomquest-slots-section">
+                    <div class="idiomquest-sentence-slots" id="idiomQuestSentenceSlots" aria-label="Idiom word boxes"></div>
+                    <div class="idiomquest-reveal-prompt" id="idiomQuestRevealPrompt">select any box to reveal</div>
+                </div>
 
                 <div class="idiomquest-letter-tray" id="idiomQuestLetterTray" aria-label="Letter choices"></div>
             </div>
