@@ -849,16 +849,30 @@ function handleGameplayRevealPress() {
     const targets = getEligibleUnsolvedTargets();
     if (targets.length === 0) return;
 
-    idiomQuestState.coins -= IDIOM_QUEST_REVEAL_COST;
-    updateIdiomQuestCoins();
-    saveIdiomQuestState();
-
     gs.isRevealSelecting = true;
+    refreshGameplayBoxesUi();
+}
+
+function cancelGameplayRevealSelection() {
+    const gs = idiomQuestGameplayState;
+    if (!gs.isRevealSelecting) return;
+
+    gs.isRevealSelecting = false;
     refreshGameplayBoxesUi();
 }
 
 function executeRevealOnBox(gIdx, lIdx) {
     const gs = idiomQuestGameplayState;
+    if (idiomQuestState.coins < IDIOM_QUEST_REVEAL_COST) {
+        gs.isRevealSelecting = false;
+        refreshGameplayBoxesUi();
+        return;
+    }
+
+    idiomQuestState.coins -= IDIOM_QUEST_REVEAL_COST;
+    updateIdiomQuestCoins();
+    saveIdiomQuestState();
+
     gs.isRevealSelecting = false;
     applyRevealedLetterToBox(gIdx, lIdx);
 }
@@ -2087,6 +2101,7 @@ function bindIdiomQuestEvents() {
     const nextLevelBtn = document.getElementById('idiomQuestNextLevelBtn');
     const hintBtn = document.getElementById('idiomQuestHintBtn');
     const revealBtn = document.getElementById('idiomQuestRevealBtn');
+    const revealCancelBtn = document.getElementById('idiomQuestRevealCancelBtn');
     const musicBtn = document.getElementById('idiomQuestMusicBtn');
     const soundBtn = document.getElementById('idiomQuestSoundBtn');
 
@@ -2165,6 +2180,12 @@ function bindIdiomQuestEvents() {
     if (revealBtn) {
         revealBtn.addEventListener('click', () => {
             handleGameplayRevealPress();
+        });
+    }
+
+    if (revealCancelBtn) {
+        revealCancelBtn.addEventListener('click', () => {
+            cancelGameplayRevealSelection();
         });
     }
 
