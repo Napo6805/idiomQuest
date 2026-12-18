@@ -1998,23 +1998,6 @@
             padding: 0;
         }
 
-        .idiomquest-reveal-prompt {
-            display: none;
-            width: 100%;
-            text-align: right;
-            color: #0750a0;
-            font-size: 0.65rem;
-            font-weight: 800;
-            line-height: 1.1;
-            background: none;
-            border: none;
-            padding: 0;
-        }
-
-        .idiomquest-gameplay-layer.is-reveal-selecting .idiomquest-reveal-prompt {
-            display: block;
-        }
-
         .idiomquest-word-group {
             display: inline-flex;
             align-items: center;
@@ -2128,19 +2111,98 @@
             animation: idiomquest-hint-burst-ring 0.52s ease-out forwards;
         }
 
-        /* REVEAL SELECTION MODE: UNSOLVED BOXES BLINK AT CURSOR TIMING; SOLVED/OCCUPIED BOXES ARE GREYED OUT & DISABLED */
-        @keyframes idiomquest-reveal-box-blink {
-            0%, 100% {
-                opacity: 1;
-            }
-            50% {
-                opacity: 0.25;
-            }
+        /* REVEAL OVERLAY CARD (Sits over the letter tray during reveal selection) */
+        .idiomquest-tray-wrap {
+            position: relative;
+            width: 100%;
         }
 
+        .idiomquest-reveal-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 10;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 8px 12px;
+            border-radius: 18px;
+            background: rgba(6, 36, 74, 0.32);
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+        }
+
+        .idiomquest-gameplay-layer.is-reveal-selecting .idiomquest-reveal-overlay {
+            display: flex;
+        }
+
+        .idiomquest-reveal-cancel-btn {
+            position: relative;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.98);
+            background: radial-gradient(circle at 35% 25%, rgba(255, 255, 255, 0.98), rgba(222, 242, 255, 0.92) 65%, rgba(166, 215, 248, 0.88));
+            box-shadow:
+                0 5px 12px rgba(14, 75, 132, 0.28),
+                inset 0 2px 4px rgba(255, 255, 255, 0.95);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            cursor: pointer;
+            transition: transform 0.12s ease;
+        }
+
+        .idiomquest-reveal-cancel-btn:active {
+            transform: scale(0.92);
+        }
+
+        .idiomquest-reveal-cancel-btn svg {
+            width: 46%;
+            height: 46%;
+            stroke: #0753a5;
+            stroke-width: 3.2;
+            stroke-linecap: round;
+        }
+
+        .idiomquest-reveal-card {
+            position: relative;
+            flex: 1;
+            min-height: 54px;
+            padding: 12px 16px;
+            border-radius: 18px;
+            border: 2px solid #78c9f5;
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.97), rgba(225, 242, 255, 0.92));
+            box-shadow:
+                0 8px 18px rgba(10, 52, 102, 0.28),
+                inset 0 2px 5px rgba(255, 255, 255, 0.95);
+            color: #0750a0;
+            font-size: clamp(0.88rem, 2.4vw, 1.02rem);
+            font-weight: 900;
+            text-align: center;
+            line-height: 1.25;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .idiomquest-reveal-card::after {
+            content: "";
+            position: absolute;
+            inset: 3px;
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            border-radius: 14px;
+            pointer-events: none;
+        }
+
+        /* REVEAL SELECTION MODE: NO BLINKING; ONLY DISABLED/SOLVED BOXES ARE GREYED OUT */
         .idiomquest-gameplay-layer.is-reveal-selecting .idiomquest-answer-box.is-reveal-eligible {
             cursor: pointer;
-            animation: idiomquest-reveal-box-blink 2s ease-in-out infinite;
+            border-color: #38a8f5;
+            box-shadow:
+                0 3px 8px rgba(14, 75, 132, 0.22),
+                inset 0 1px 2px rgba(255, 255, 255, 0.95);
         }
 
         .idiomquest-gameplay-layer.is-reveal-selecting .idiomquest-answer-box.is-reveal-disabled {
@@ -2999,10 +3061,23 @@
 
                 <div class="idiomquest-slots-section">
                     <div class="idiomquest-sentence-slots" id="idiomQuestSentenceSlots" aria-label="Idiom word boxes"></div>
-                    <div class="idiomquest-reveal-prompt" id="idiomQuestRevealPrompt">select any box to reveal</div>
                 </div>
 
-                <div class="idiomquest-letter-tray" id="idiomQuestLetterTray" aria-label="Letter choices"></div>
+                <div class="idiomquest-tray-wrap">
+                    <div class="idiomquest-letter-tray" id="idiomQuestLetterTray" aria-label="Letter choices"></div>
+
+                    <div class="idiomquest-reveal-overlay" id="idiomQuestRevealOverlay" role="dialog" aria-live="polite">
+                        <button type="button" class="idiomquest-reveal-cancel-btn" id="idiomQuestRevealCancelBtn" aria-label="Cancel reveal">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <line x1="6" y1="6" x2="18" y2="18"/>
+                                <line x1="18" y1="6" x2="6" y2="18"/>
+                            </svg>
+                        </button>
+                        <div class="idiomquest-reveal-card">
+                            Tap any tile to reveal its letter
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <div class="idiomquest-gameplay-actions">
