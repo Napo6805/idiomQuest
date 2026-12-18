@@ -2628,7 +2628,7 @@
             filter: drop-shadow(0 2px 3px rgba(102, 65, 0, 0.28));
         }
 
-        /* LEVEL COMPLETED SCREEN */
+        /* LEVEL COMPLETED SCREEN — FLOATING LAYOUT MATCHING REFERENCE */
         .idiomquest-complete-layer {
             position: absolute;
             inset: 0;
@@ -2638,7 +2638,7 @@
             flex-direction: column;
             align-items: center;
             justify-content: space-between;
-            padding: max(18px, calc(env(safe-area-inset-top) + 12px)) 20px max(24px, calc(env(safe-area-inset-bottom) + 18px));
+            padding: max(18px, calc(env(safe-area-inset-top) + 12px)) 20px max(28px, calc(env(safe-area-inset-bottom) + 20px));
             opacity: 0;
             pointer-events: none;
             transition: opacity 0.45s ease-in-out;
@@ -2662,15 +2662,15 @@
 
         .idiomquest-complete-center {
             width: 100%;
-            max-width: 390px;
+            max-width: 400px;
             flex: 1;
             min-height: 0;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: clamp(20px, 3.8vh, 34px);
-            margin-top: -10px;
+            gap: clamp(18px, 3.4vh, 30px);
+            margin-top: -12px;
         }
 
         .idiomquest-complete-title-block {
@@ -2686,7 +2686,7 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            padding: 0 36px;
+            padding: 0 38px;
         }
 
         .idiomquest-complete-rays {
@@ -2735,7 +2735,7 @@
 
         .idiomquest-complete-level-title {
             color: #0b68cf;
-            font-size: clamp(2.15rem, 6.8vw, 3.05rem);
+            font-size: clamp(2.1rem, 6.6vw, 3rem);
             font-weight: 900;
             letter-spacing: 0.02em;
             line-height: 1.06;
@@ -2748,7 +2748,7 @@
 
         .idiomquest-complete-sub-heading {
             color: #168bea;
-            font-size: clamp(1.9rem, 6vw, 2.7rem);
+            font-size: clamp(1.85rem, 5.8vw, 2.65rem);
             font-weight: 900;
             letter-spacing: 0.02em;
             line-height: 1.08;
@@ -2769,7 +2769,7 @@
 
         .idiomquest-complete-earned-label {
             color: #0b68cf;
-            font-size: clamp(1.22rem, 3.7vw, 1.65rem);
+            font-size: clamp(1.2rem, 3.6vw, 1.65rem);
             font-weight: 900;
             letter-spacing: 0.01em;
             line-height: 1.15;
@@ -2785,12 +2785,12 @@
             align-items: center;
             justify-content: center;
             gap: 10px;
-            flex-wrap: nowrap;
+            flex-wrap: wrap;
         }
 
         .idiomquest-complete-coin-img {
-            width: clamp(48px, 12.5vw, 62px);
-            height: clamp(48px, 12.5vw, 62px);
+            width: clamp(46px, 12vw, 60px);
+            height: clamp(46px, 12vw, 60px);
             object-fit: contain;
             display: block;
             filter: drop-shadow(0 4px 8px rgba(102, 65, 0, 0.28));
@@ -2799,7 +2799,7 @@
 
         .idiomquest-complete-earned-value {
             color: #0b68cf;
-            font-size: clamp(2.15rem, 6.4vw, 2.95rem);
+            font-size: clamp(2.1rem, 6.2vw, 2.9rem);
             font-weight: 900;
             line-height: 1;
             -webkit-text-stroke: 1.2px #ffffff;
@@ -2809,88 +2809,79 @@
                 0 5px 12px rgba(10, 68, 134, 0.26);
         }
 
-        .idiomquest-double-tag-btn {
+        .idiomquest-double-coins-btn {
             position: relative;
+            border-radius: 16px;
+            border: 2px solid #ffffff;
+            background: linear-gradient(155deg, rgba(255, 255, 255, 0.97), rgba(214, 238, 255, 0.88));
+            padding: 6px 12px;
             display: inline-flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            min-width: 112px;
-            height: 46px;
-            padding: 5px 11px 5px 16px;
-            margin-left: 4px;
-            border: none;
-            border-radius: 8px 11px 11px 8px;
-            background: linear-gradient(155deg, rgba(255, 255, 255, 0.97) 0%, rgba(214, 238, 255, 0.90) 100%);
+            gap: 3px;
             box-shadow:
                 0 5px 12px rgba(14, 75, 132, 0.22),
-                inset 0 2px 4px rgba(255, 255, 255, 0.96);
-            clip-path: polygon(11px 0%, 100% 0%, 100% 100%, 11px 100%, 0% 50%);
+                inset 0 2px 4px rgba(255, 255, 255, 0.95);
             cursor: pointer;
             transition: transform 0.12s ease, filter 0.12s ease;
             flex-shrink: 0;
         }
 
-        .idiomquest-double-tag-btn::before {
-            content: "";
-            position: absolute;
-            left: 6px;
-            top: 50%;
-            transform: translateY(-50%);
-            width: 5px;
-            height: 5px;
-            border-radius: 50%;
-            background: #72cafa;
-            box-shadow: inset 0 1px 1px rgba(7, 80, 160, 0.45);
-        }
-
-        .idiomquest-double-tag-btn:active:not(:disabled) {
+        .idiomquest-double-coins-btn:active:not(:disabled) {
             transform: scale(0.93);
             filter: brightness(0.97);
         }
 
-        .idiomquest-double-tag-btn:disabled {
+        .idiomquest-double-coins-btn:disabled {
             opacity: 0.72;
             cursor: default;
         }
 
-        .idiomquest-double-tag-content {
+        .idiomquest-double-coins-top {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            color: #0750a0;
+            font-size: clamp(0.72rem, 2vw, 0.84rem);
+            font-weight: 900;
+            line-height: 1.05;
+            text-align: center;
+        }
+
+        .idiomquest-double-coins-badge {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 5px;
-        }
-
-        .idiomquest-double-clapper-svg {
-            width: 30px;
-            height: 28px;
-            flex-shrink: 0;
-            filter: drop-shadow(0 1px 2px rgba(10, 52, 102, 0.2));
-        }
-
-        .idiomquest-double-tag-text {
-            color: #0750a0;
-            font-size: 0.72rem;
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            background: linear-gradient(160deg, #58c4ff 0%, #0870d4 100%);
+            color: #ffffff;
+            font-size: 0.65rem;
             font-weight: 900;
-            line-height: 1.08;
-            text-align: left;
-            letter-spacing: 0.01em;
+            flex-shrink: 0;
+            box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.65);
         }
 
-        .idiomquest-double-tag-claimed {
+        .idiomquest-double-coins-sub {
             display: inline-block;
             border-radius: 999px;
-            padding: 3px 10px;
+            padding: 2px 11px;
             background: linear-gradient(180deg, #5be34b 0%, #16a828 100%);
+            border: 1px solid rgba(255, 255, 255, 0.9);
             color: #ffffff;
             font-size: 0.68rem;
             font-weight: 900;
             letter-spacing: 0.04em;
+            line-height: 1.1;
+            text-shadow: 0 1px 1px rgba(0, 50, 10, 0.35);
         }
 
         .idiomquest-complete-category-wrap {
             position: relative;
             width: 100%;
-            max-width: 315px;
+            max-width: 310px;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -2899,7 +2890,7 @@
 
         .idiomquest-complete-category-name {
             color: #0b68cf;
-            font-size: clamp(1.12rem, 3.3vw, 1.48rem);
+            font-size: clamp(1.1rem, 3.2vw, 1.45rem);
             font-weight: 900;
             line-height: 1.15;
             -webkit-text-stroke: 1px #ffffff;
@@ -2922,7 +2913,7 @@
             height: 22px;
             padding: 2px;
             border-radius: 999px;
-            background: rgba(255, 255, 255, 0.92);
+            background: rgba(255, 255, 255, 0.88);
             border: 2px solid #ffffff;
             box-shadow:
                 0 4px 10px rgba(14, 75, 132, 0.2),
@@ -2938,37 +2929,6 @@
             transition: width 0.35s ease;
         }
 
-        .idiomquest-complete-category-thumb {
-            position: relative;
-            margin-left: -14px;
-            width: 62px;
-            height: 62px;
-            border-radius: 14px;
-            border: 2.5px solid #ffffff;
-            background: radial-gradient(circle at 35% 25%, rgba(255, 255, 255, 0.98), rgba(204, 232, 255, 0.92));
-            box-shadow: 0 5px 12px rgba(14, 75, 132, 0.24);
-            transform: rotate(9deg);
-            overflow: hidden;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            z-index: 2;
-        }
-
-        .idiomquest-complete-category-thumb img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-        }
-
-        .idiomquest-complete-category-thumb svg {
-            width: 32px;
-            height: 32px;
-            fill: #0753a5;
-        }
-
         .idiomquest-complete-bar-text {
             color: #0b68cf;
             font-size: clamp(0.95rem, 2.7vw, 1.2rem);
@@ -2982,20 +2942,33 @@
                 0 3px 8px rgba(10, 68, 134, 0.22);
         }
 
-        .idiomquest-complete-bottom-wrap {
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 10px;
+        .idiomquest-complete-category-thumb {
+            position: relative;
+            margin-left: -14px;
+            width: 62px;
+            height: 62px;
+            border-radius: 14px;
+            border: 2.5px solid #ffffff;
+            background: radial-gradient(circle at 35% 25%, rgba(255, 255, 255, 0.98), rgba(204, 232, 255, 0.92));
+            box-shadow: 0 5px 12px rgba(14, 75, 132, 0.24);
+            transform: rotate(9deg);
+            overflow: hidden;
             flex-shrink: 0;
             z-index: 2;
         }
 
+        .idiomquest-complete-category-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
         .idiomquest-next-level-btn {
             position: relative;
+            z-index: 2;
             width: min(82%, 340px);
-            height: clamp(58px, 8vw, 74px);
+            height: clamp(58px, 8vw, 76px);
             border-radius: 999px;
             border: 2.5px solid #ffffff;
             background: linear-gradient(165deg, rgba(255, 255, 255, 0.97) 0%, rgba(214, 239, 255, 0.88) 55%, rgba(173, 219, 252, 0.86) 100%);
@@ -3157,7 +3130,7 @@
                 </button>
             </div>
 
-            <h1 class="idiomquest-progress-heading">PROGRESS</h1>
+            <div class="idiomquest-progress-heading">PROGRESS</div>
 
             <div class="idiomquest-progress-scroll" id="idiomQuestProgressList"></div>
         </div>
@@ -3165,9 +3138,9 @@
         <!-- REWARDS SCREEN -->
         <div class="idiomquest-rewards-layer" id="idiomQuestRewardsLayer">
             <div class="idiomquest-rewards-top-row">
-                <div class="idiomquest-coin-pill" aria-label="Coins">
+                <div class="idiomquest-coin-pill" id="idiomQuestRewardsCoinPill" aria-label="Coins">
                     <img src="./assets/coin.webp" alt="" class="idiomquest-coin-img" aria-hidden="true">
-                    <span class="idiomquest-coin-value">1200</span>
+                    <span class="idiomquest-coin-value" id="idiomQuestRewardsCoinCount">1200</span>
                 </div>
 
                 <button type="button" class="idiomquest-close-btn" id="idiomQuestCloseRewardsBtn" aria-label="Close Rewards">
@@ -3178,7 +3151,7 @@
                 </button>
             </div>
 
-            <h1 class="idiomquest-rewards-heading">REWARDS</h1>
+            <div class="idiomquest-rewards-heading">REWARDS</div>
 
             <div class="idiomquest-rewards-scroll" id="idiomQuestRewardsList"></div>
 
@@ -3188,9 +3161,9 @@
         <!-- STORE SCREEN -->
         <div class="idiomquest-store-layer" id="idiomQuestStoreLayer">
             <div class="idiomquest-store-top-row">
-                <div class="idiomquest-coin-pill" aria-label="Coins">
+                <div class="idiomquest-coin-pill" id="idiomQuestStoreCoinPill" aria-label="Coins">
                     <img src="./assets/coin.webp" alt="" class="idiomquest-coin-img" aria-hidden="true">
-                    <span class="idiomquest-coin-value">1200</span>
+                    <span class="idiomquest-coin-value" id="idiomQuestStoreCoinCount">1200</span>
                 </div>
 
                 <button type="button" class="idiomquest-close-btn" id="idiomQuestCloseStoreBtn" aria-label="Close Store">
@@ -3201,7 +3174,7 @@
                 </button>
             </div>
 
-            <h1 class="idiomquest-store-heading">STORE</h1>
+            <div class="idiomquest-store-heading">STORE</div>
 
             <div class="idiomquest-store-scroll" id="idiomQuestStoreList"></div>
         </div>
@@ -3218,13 +3191,13 @@
             </div>
 
             <div class="idiomquest-settings-center">
-                <h1 class="idiomquest-settings-heading">SETTINGS</h1>
+                <div class="idiomquest-settings-heading">SETTINGS</div>
 
                 <div class="idiomquest-audio-row">
                     <div class="idiomquest-audio-item">
-                        <button type="button" class="idiomquest-audio-orb is-on" id="idiomQuestMusicBtn" aria-label="Toggle Music" aria-pressed="true">
+                        <button type="button" class="idiomquest-audio-orb" id="idiomQuestMusicBtn" aria-label="Music" aria-pressed="false">
                             <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6Z"/>
+                                <path d="M5.6 17.5c0-1.93 1.7-3.45 3.8-3.45 1.15 0 2.18.45 2.85 1.16V4.2h1.6c.4 1.6 1.5 2.7 3.3 3.2.7.2 1.1.8 1.1 1.5v1.6c0 .6-.5 1-1.1.8-1.4-.4-2.5-1-3.3-1.8v7.15c0 1.93-1.7 3.45-3.8 3.45h-.9c-2.1 0-3.8-1.52-3.8-3.45Z"/>
                             </svg>
                             <span class="idiomquest-audio-slash" aria-hidden="true"></span>
                         </button>
@@ -3232,9 +3205,9 @@
                     </div>
 
                     <div class="idiomquest-audio-item">
-                        <button type="button" class="idiomquest-audio-orb is-on" id="idiomQuestSoundBtn" aria-label="Toggle Sound" aria-pressed="true">
+                        <button type="button" class="idiomquest-audio-orb is-on" id="idiomQuestSoundBtn" aria-label="Sound" aria-pressed="true">
                             <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M3 9v6h4l5 5V4L7 9H3Zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02ZM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77Z"/>
+                                <path d="M4.5 9.6v4.8h3.4l4.6 4.2V5.4L7.9 9.6H4.5Zm11.7-1.4a1.1 1.1 0 0 1 1.55.1 5.6 5.6 0 0 1 0 7.4 1.1 1.1 0 1 1-1.65-1.45 3.4 3.4 0 0 0 0-4.5 1.1 1.1 0 0 1 .1-1.55Zm2.8-2.4a1.1 1.1 0 0 1 1.55.08 9 9 0 0 1 0 12.24 1.1 1.1 0 0 1-1.63-1.47 6.8 6.8 0 0 0 0-9.3 1.1 1.1 0 0 1 .08-1.55Z"/>
                             </svg>
                             <span class="idiomquest-audio-slash" aria-hidden="true"></span>
                         </button>
@@ -3243,53 +3216,53 @@
                 </div>
 
                 <div class="idiomquest-settings-stack">
-                    <button type="button" class="idiomquest-settings-card" id="idiomQuestLanguageCard">
+                    <div class="idiomquest-settings-card" id="idiomQuestLanguageCard" data-option="language">
                         <svg class="idiomquest-card-icon" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2Zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.92 8ZM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96ZM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26Zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.987 7.987 0 0 1 5.08 16Zm2.95-8H5.08a7.987 7.987 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.03 8ZM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96ZM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2Zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56ZM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38Z"/>
+                            <circle cx="12" cy="12" r="9.2" fill="none" stroke="#0753a5" stroke-width="2.1"/>
+                            <ellipse cx="12" cy="12" rx="4.4" ry="9.2" fill="none" stroke="#0753a5" stroke-width="2.1"/>
+                            <line x1="3.1" y1="9.2" x2="20.9" y2="9.2" stroke="#0753a5" stroke-width="2.1"/>
+                            <line x1="3.1" y1="14.8" x2="20.9" y2="14.8" stroke="#0753a5" stroke-width="2.1"/>
                         </svg>
-                        <span class="idiomquest-card-divider" aria-hidden="true"></span>
-                        <span class="idiomquest-card-text">
-                            <span class="idiomquest-card-title">Language</span>
-                            <span class="idiomquest-card-sub" id="idiomQuestLanguageValue">English</span>
-                        </span>
+                        <div class="idiomquest-card-divider"></div>
+                        <div class="idiomquest-card-text">
+                            <div class="idiomquest-card-title">Language</div>
+                            <div class="idiomquest-card-sub" id="idiomQuestLanguageValue">English</div>
+                        </div>
                         <svg class="idiomquest-card-chevron" viewBox="0 0 24 24" aria-hidden="true">
                             <polyline points="9 6 15 12 9 18"/>
                         </svg>
-                    </button>
+                    </div>
 
-                    <button type="button" class="idiomquest-settings-card" id="idiomQuestHelpCard">
+                    <div class="idiomquest-settings-card" id="idiomQuestHelpCard" data-option="help">
                         <svg class="idiomquest-card-icon" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2Zm1 17h-2v-2h2v2Zm2.07-7.75-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25Z"/>
+                            <circle cx="12" cy="12" r="9.5"/>
+                            <path d="M9.35 9.15a2.75 2.75 0 0 1 5.3.9c0 1.85-2.65 2.15-2.65 4.15" fill="none" stroke="#ffffff" stroke-width="2.35" stroke-linecap="round"/>
+                            <circle cx="12" cy="17.2" r="1.3" fill="#ffffff"/>
                         </svg>
-                        <span class="idiomquest-card-divider" aria-hidden="true"></span>
-                        <span class="idiomquest-card-text">
-                            <span class="idiomquest-card-title">Help</span>
-                        </span>
+                        <div class="idiomquest-card-divider"></div>
+                        <div class="idiomquest-card-text">
+                            <div class="idiomquest-card-title">Help</div>
+                        </div>
                         <svg class="idiomquest-card-chevron" viewBox="0 0 24 24" aria-hidden="true">
                             <polyline points="9 6 15 12 9 18"/>
                         </svg>
-                    </button>
+                    </div>
                 </div>
             </div>
 
-            <footer class="idiomquest-settings-footer">
+            <div class="idiomquest-settings-footer">
                 <div class="idiomquest-footer-links">
-                    <button type="button" class="idiomquest-footer-btn" data-footer="privacy">Privacy Policy</button>
-                    <span class="idiomquest-footer-sep" aria-hidden="true">|</span>
-                    <button type="button" class="idiomquest-footer-btn" data-footer="terms">Terms of Service</button>
-                </div>
-                <div class="idiomquest-footer-links">
-                    <button type="button" class="idiomquest-footer-btn" data-footer="restore">Restore Purchases</button>
-                    <span class="idiomquest-footer-sep" aria-hidden="true">|</span>
                     <button type="button" class="idiomquest-footer-btn" data-footer="delete-account">Delete Account</button>
+                    <span class="idiomquest-footer-sep" aria-hidden="true">|</span>
+                    <button type="button" class="idiomquest-footer-btn" data-footer="privacy-data">Privacy &amp; Data</button>
                 </div>
-            </footer>
+            </div>
         </div>
 
         <!-- DELETE ACCOUNT CONFIRMATION MODAL -->
-        <div class="idiomquest-modal-backdrop" id="idiomQuestDeleteModal" role="dialog" aria-modal="true" aria-labelledby="idiomQuestDeleteModalTitle">
+        <div class="idiomquest-modal-backdrop" id="idiomQuestDeleteModal" role="dialog" aria-modal="true" aria-labelledby="idiomQuestDeleteModalTitle" aria-describedby="idiomQuestDeleteModalMessage">
             <div class="idiomquest-modal-card">
-                <button type="button" class="idiomquest-modal-close-btn" id="idiomQuestDeleteCloseBtn" aria-label="Close Delete Account Dialog">
+                <button type="button" class="idiomquest-modal-close-btn" id="idiomQuestDeleteCloseBtn" aria-label="Cancel and close">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                         <line x1="6" y1="6" x2="18" y2="18"/>
                         <line x1="18" y1="6" x2="6" y2="18"/>
@@ -3298,13 +3271,17 @@
 
                 <div class="idiomquest-modal-icon-orb" aria-hidden="true">
                     <svg viewBox="0 0 24 24">
-                        <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12ZM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4Z"/>
+                        <path d="M9 3.5h6a1 1 0 0 1 1 1V6h3.5a1 1 0 1 1 0 2H18.4l-.85 11.1A2.5 2.5 0 0 1 15.06 21H8.94a2.5 2.5 0 0 1-2.49-2.4L5.6 8H4.5a1 1 0 1 1 0-2H8V4.5a1 1 0 0 1 1-1Zm1 2.5h4V5h-4v1Zm-.3 4.5a.9.9 0 0 0-.9.95l.35 6a.9.9 0 1 0 1.8-.1l-.35-6a.9.9 0 0 0-.9-.85Zm4.6 0a.9.9 0 0 0-.9.85l-.35 6a.9.9 0 1 0 1.8.1l.35-6a.9.9 0 0 0-.9-.95Z"/>
                     </svg>
                 </div>
 
-                <h2 class="idiomquest-modal-title" id="idiomQuestDeleteModalTitle">DELETE ACCOUNT</h2>
+                <div class="idiomquest-modal-title" id="idiomQuestDeleteModalTitle">DELETE ACCOUNT</div>
+
                 <div class="idiomquest-modal-divider" aria-hidden="true"></div>
-                <p class="idiomquest-modal-message">Are you sure you want to delete your account?</p>
+
+                <p class="idiomquest-modal-message" id="idiomQuestDeleteModalMessage">
+                    This action will format everything saved in your idiomQuest account, are you sure you want to delete?
+                </p>
 
                 <div class="idiomquest-modal-actions">
                     <button type="button" class="idiomquest-modal-btn idiomquest-modal-btn--no" id="idiomQuestDeleteNoBtn">NO</button>
@@ -3316,9 +3293,9 @@
         <!-- GAMEPLAY SCREEN -->
         <div class="idiomquest-gameplay-layer" id="idiomQuestGameplayLayer">
             <div class="idiomquest-gameplay-top-row">
-                <div class="idiomquest-coin-pill" aria-label="Coins">
+                <div class="idiomquest-coin-pill" id="idiomQuestGameplayCoinPill" aria-label="Coins">
                     <img src="./assets/coin.webp" alt="" class="idiomquest-coin-img" aria-hidden="true">
-                    <span class="idiomquest-coin-value">1200</span>
+                    <span class="idiomquest-coin-value" id="idiomQuestGameplayCoinCount">1200</span>
                 </div>
 
                 <button type="button" class="idiomquest-settings-btn" id="idiomQuestGameplayHomeBtn" aria-label="Home">
@@ -3329,52 +3306,54 @@
             </div>
 
             <div class="idiomquest-gameplay-main">
-                <div class="idiomquest-puzzle-photo-frame">
-                    <img src="./assets/level-1.webp" alt="Level 1 Idiom Clue" class="idiomquest-puzzle-photo-img" id="idiomQuestPuzzlePhotoImg">
+                <div class="idiomquest-puzzle-photo-frame" id="idiomQuestPuzzlePhotoFrame">
+                    <img src="./assets/level-1.webp" alt="Idiom Clue" class="idiomquest-puzzle-photo-img" id="idiomQuestPuzzlePhotoImg">
                 </div>
 
                 <div class="idiomquest-slots-section">
-                    <div class="idiomquest-sentence-slots" id="idiomQuestSentenceSlots" aria-label="Idiom Answer Boxes"></div>
+                    <div class="idiomquest-sentence-slots" id="idiomQuestSentenceSlots" aria-label="Idiom word boxes"></div>
                 </div>
 
                 <div class="idiomquest-tray-wrap">
-                    <div class="idiomquest-letter-tray" id="idiomQuestLetterTray" aria-label="Letter Selection Tray"></div>
+                    <div class="idiomquest-letter-tray" id="idiomQuestLetterTray" aria-label="Letter choices"></div>
 
-                    <div class="idiomquest-reveal-overlay" id="idiomQuestRevealOverlay" role="region" aria-label="Select a box to reveal">
-                        <button type="button" class="idiomquest-reveal-cancel-btn" id="idiomQuestRevealCancelBtn" aria-label="Cancel Reveal">
+                    <div class="idiomquest-reveal-overlay" id="idiomQuestRevealOverlay" role="dialog" aria-live="polite">
+                        <button type="button" class="idiomquest-reveal-cancel-btn" id="idiomQuestRevealCancelBtn" aria-label="Cancel reveal">
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <line x1="6" y1="6" x2="18" y2="18"/>
                                 <line x1="18" y1="6" x2="6" y2="18"/>
                             </svg>
                         </button>
-                        <div class="idiomquest-reveal-card">Select a box to reveal a letter</div>
+                        <div class="idiomquest-reveal-card">
+                            Tap any tile to reveal its letter
+                        </div>
                     </div>
                 </div>
             </div>
 
             <div class="idiomquest-gameplay-actions">
-                <button type="button" class="idiomquest-gameplay-tool-btn" id="idiomQuestHintBtn" aria-label="Hint for 100 coins">
+                <button type="button" class="idiomquest-gameplay-tool-btn" id="idiomQuestHintBtn" aria-label="Hint costs 100 coins">
                     <img src="./assets/hint.webp" alt="" class="idiomquest-gameplay-tool-icon" aria-hidden="true">
-                    <span>Hint | 100</span>
+                    <span>100</span>
                     <img src="./assets/coin.webp" alt="" class="idiomquest-gameplay-tool-coin" aria-hidden="true">
                 </button>
 
-                <button type="button" class="idiomquest-gameplay-tool-btn" id="idiomQuestRevealBtn" aria-label="Reveal for 200 coins">
+                <button type="button" class="idiomquest-gameplay-tool-btn" id="idiomQuestRevealBtn" aria-label="Reveal costs 200 coins">
                     <img src="./assets/reveals.webp" alt="" class="idiomquest-gameplay-tool-icon" aria-hidden="true">
-                    <span>Reveal | 200</span>
+                    <span>200</span>
                     <img src="./assets/coin.webp" alt="" class="idiomquest-gameplay-tool-coin" aria-hidden="true">
                 </button>
             </div>
 
-            <div class="idiomquest-banner-ad-slot" id="idiomQuestGameplayBannerSlot" aria-hidden="true"></div>
+            <div class="idiomquest-banner-ad-slot" id="idiomQuestBannerAdSlot" aria-hidden="true"></div>
         </div>
 
         <!-- LEVEL COMPLETED SCREEN -->
         <div class="idiomquest-complete-layer" id="idiomQuestCompleteLayer">
             <div class="idiomquest-complete-top-row">
-                <div class="idiomquest-coin-pill" aria-label="Coins">
+                <div class="idiomquest-coin-pill" id="idiomQuestCompleteCoinPill" aria-label="Coins">
                     <img src="./assets/coin.webp" alt="" class="idiomquest-coin-img" aria-hidden="true">
-                    <span class="idiomquest-coin-value">1200</span>
+                    <span class="idiomquest-coin-value" id="idiomQuestCompleteCoinCount">1200</span>
                 </div>
 
                 <button type="button" class="idiomquest-settings-btn" id="idiomQuestCompleteHomeBtn" aria-label="Home">
@@ -3387,24 +3366,29 @@
             <div class="idiomquest-complete-center">
                 <div class="idiomquest-complete-title-block">
                     <div class="idiomquest-complete-level-row">
-                        <span class="idiomquest-complete-rays idiomquest-complete-rays--left" aria-hidden="true">
+                        <div class="idiomquest-complete-rays idiomquest-complete-rays--left" aria-hidden="true">
                             <span></span><span></span><span></span>
-                        </span>
-                        <h1 class="idiomquest-complete-level-title" id="idiomQuestCompleteLevelTitle">Level 1</h1>
-                        <span class="idiomquest-complete-rays idiomquest-complete-rays--right" aria-hidden="true">
+                        </div>
+                        <div class="idiomquest-complete-level-title" id="idiomQuestCompleteLevelTitle">Level 1</div>
+                        <div class="idiomquest-complete-rays idiomquest-complete-rays--right" aria-hidden="true">
                             <span></span><span></span><span></span>
-                        </span>
+                        </div>
                     </div>
                     <div class="idiomquest-complete-sub-heading">Completed!</div>
                 </div>
 
                 <div class="idiomquest-complete-earned-section">
-                    <div class="idiomquest-complete-earned-label">Coins Earned</div>
+                    <div class="idiomquest-complete-earned-label">Coins Earned:</div>
                     <div class="idiomquest-complete-earned-row">
                         <img src="./assets/coin.webp" alt="" class="idiomquest-complete-coin-img" aria-hidden="true">
                         <span class="idiomquest-complete-earned-value" id="idiomQuestCompleteEarnedValue">25</span>
-                        <button type="button" class="idiomquest-double-tag-btn" id="idiomQuestDoubleCoinsBtn" aria-label="Double Your Coins">
-                            <span class="idiomquest-double-tag-content" id="idiomQuestDoubleTagContent"></span>
+
+                        <button type="button" class="idiomquest-double-coins-btn" id="idiomQuestDoubleCoinsBtn" aria-label="Double your coins">
+                            <span class="idiomquest-double-coins-top">
+                                <span class="idiomquest-double-coins-badge" aria-hidden="true">2x</span>
+                                <span>Double Your<br>Coins!</span>
+                            </span>
+                            <span class="idiomquest-double-coins-sub">Claim</span>
                         </button>
                     </div>
                 </div>
@@ -3415,7 +3399,7 @@
                         <div class="idiomquest-complete-bar-track">
                             <div class="idiomquest-complete-bar-fill" id="idiomQuestCompleteBarFill"></div>
                         </div>
-                        <div class="idiomquest-complete-category-thumb" id="idiomQuestCompleteCategoryThumb">
+                        <div class="idiomquest-complete-category-thumb">
                             <img src="./assets/animals.webp" alt="Animals Category" id="idiomQuestCompleteCategoryImg">
                         </div>
                     </div>
@@ -3423,19 +3407,15 @@
                 </div>
             </div>
 
-            <div class="idiomquest-complete-bottom-wrap">
-                <button type="button" class="idiomquest-next-level-btn" id="idiomQuestNextLevelBtn">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M5 5.2c0-.8.9-1.3 1.6-.9l9.4 6.8a1.1 1.1 0 0 1 0 1.8l-9.4 6.8c-.7.4-1.6-.1-1.6-.9V5.2Zm11.5-.2h2.2a.8.8 0 0 1 .8.8v12.4a.8.8 0 0 1-.8.8h-2.2a.8.8 0 0 1-.8-.8V5.8a.8.8 0 0 1 .8-.8Z"/>
-                    </svg>
-                    <span>Next Level</span>
-                </button>
-
-                <div class="idiomquest-banner-ad-slot" id="idiomQuestCompleteBannerSlot" aria-hidden="true"></div>
-            </div>
+            <button type="button" class="idiomquest-next-level-btn" id="idiomQuestNextLevelBtn">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 5.5c0-.7.8-1.2 1.4-.8l8.5 6.5c.5.4.5 1.2 0 1.6l-8.5 6.5c-.6.4-1.4-.1-1.4-.8v-13Zm9.5 0c0-.7.8-1.2 1.4-.8l8.5 6.5c.5.4.5 1.2 0 1.6l-8.5 6.5c-.6.4-1.4-.1-1.4-.8v-13Z"/>
+                </svg>
+                <span>Next Level</span>
+            </button>
         </div>
     </div>
 
-    <script src="./game-menu.js"></script>
+    <script type="module" src="./game-menu.js"></script>
 </body>
 </html>
