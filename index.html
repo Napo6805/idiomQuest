@@ -2104,9 +2104,19 @@
             animation: idiomquest-hint-burst-ring 0.52s ease-out forwards;
         }
 
-        /* REVEAL SELECTION MODE: UNSOLVED BOXES RETAIN INITIAL SIZE & COLOR; SOLVED/OCCUPIED BOXES ARE GREYED OUT & DISABLED */
+        /* REVEAL SELECTION MODE: UNSOLVED BOXES BLINK AT CURSOR TIMING; SOLVED/OCCUPIED BOXES ARE GREYED OUT & DISABLED */
+        @keyframes idiomquest-reveal-box-blink {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.25;
+            }
+        }
+
         .idiomquest-gameplay-layer.is-reveal-selecting .idiomquest-answer-box.is-reveal-eligible {
             cursor: pointer;
+            animation: idiomquest-reveal-box-blink 2s ease-in-out infinite;
         }
 
         .idiomquest-gameplay-layer.is-reveal-selecting .idiomquest-answer-box.is-reveal-disabled {
