@@ -1366,6 +1366,43 @@ function renderActiveGameplayLevel() {
 }
 
 /* LEVEL COMPLETED SCREEN RENDERING & ACTIONS */
+function getDoubleTagClapperSvg() {
+    return `
+        <svg class="idiomquest-double-clapper-svg" viewBox="0 0 64 58" aria-hidden="true">
+            <defs>
+                <linearGradient id="iqClapBody" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#3c4c63"/>
+                    <stop offset="100%" stop-color="#1c2738"/>
+                </linearGradient>
+                <linearGradient id="iqGoldCoin" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#fff099"/>
+                    <stop offset="50%" stop-color="#ffc928"/>
+                    <stop offset="100%" stop-color="#d88200"/>
+                </linearGradient>
+            </defs>
+            <g transform="rotate(-14 14 22)">
+                <rect x="10" y="13" width="38" height="8" rx="2.5" fill="#1c2738" stroke="#ffffff" stroke-width="1.2"/>
+                <polygon points="15,13 21,13 18,21 12,21" fill="#ffffff"/>
+                <polygon points="26,13 32,13 29,21 23,21" fill="#ffffff"/>
+                <polygon points="37,13 43,13 40,21 34,21" fill="#ffffff"/>
+            </g>
+            <rect x="10" y="22" width="38" height="26" rx="4" fill="url(#iqClapBody)" stroke="#ffffff" stroke-width="1.2"/>
+            <rect x="10" y="22" width="38" height="7" rx="2" fill="#263449"/>
+            <polygon points="14,22 20,22 17,29 11,29" fill="#ffffff"/>
+            <polygon points="25,22 31,22 28,29 22,29" fill="#ffffff"/>
+            <polygon points="36,22 42,22 39,29 33,29" fill="#ffffff"/>
+            <circle cx="29" cy="38.5" r="6.8" fill="#168bea" stroke="#75cfff" stroke-width="1.2"/>
+            <polygon points="27.2,35.2 33,38.5 27.2,41.8" fill="#ffffff"/>
+            <circle cx="48" cy="39" r="9.5" fill="url(#iqGoldCoin)" stroke="#ffffff" stroke-width="1.4"/>
+            <circle cx="48" cy="39" r="6.5" fill="none" stroke="#b86b00" stroke-width="1.2"/>
+            <text x="48" y="42.5" text-anchor="middle" font-size="10" font-weight="900" fill="#8f4d00">$</text>
+            <circle cx="42" cy="48" r="8.5" fill="url(#iqGoldCoin)" stroke="#ffffff" stroke-width="1.4"/>
+            <circle cx="42" cy="48" r="5.6" fill="none" stroke="#b86b00" stroke-width="1.1"/>
+            <text x="42" y="51.2" text-anchor="middle" font-size="9" font-weight="900" fill="#8f4d00">$</text>
+        </svg>
+    `;
+}
+
 function renderCompleteScreen() {
     const info = idiomQuestLastCompletedInfo || {
         levelId: 1,
@@ -1384,10 +1421,11 @@ function renderCompleteScreen() {
     const titleEl = document.getElementById('idiomQuestCompleteLevelTitle');
     const earnedEl = document.getElementById('idiomQuestCompleteEarnedValue');
     const doubleBtn = document.getElementById('idiomQuestDoubleCoinsBtn');
+    const doubleTagContent = document.getElementById('idiomQuestDoubleTagContent');
     const catNameEl = document.getElementById('idiomQuestCompleteCategoryName');
     const barFillEl = document.getElementById('idiomQuestCompleteBarFill');
     const barTextEl = document.getElementById('idiomQuestCompleteBarText');
-    const catImgEl = document.getElementById('idiomQuestCompleteCategoryImg');
+    const thumbWrapEl = document.getElementById('idiomQuestCompleteCategoryThumb');
     const nextBtn = document.getElementById('idiomQuestNextLevelBtn');
 
     if (titleEl) {
@@ -1401,20 +1439,18 @@ function renderCompleteScreen() {
 
     if (doubleBtn) {
         doubleBtn.disabled = Boolean(info.doubleClaimed);
-        doubleBtn.innerHTML = info.doubleClaimed
+        doubleBtn.classList.toggle('is-claimed', Boolean(info.doubleClaimed));
+    }
+
+    if (doubleTagContent) {
+        doubleTagContent.innerHTML = info.doubleClaimed
             ? `
-                <span class="idiomquest-double-coins-top">
-                    <span class="idiomquest-double-coins-badge" aria-hidden="true">2x</span>
-                    <span>Doubled!</span>
-                </span>
-                <span class="idiomquest-double-coins-sub">Claimed</span>
+                <span class="idiomquest-double-tag-text">Doubled!</span>
+                <span class="idiomquest-double-tag-claimed">CLAIMED</span>
             `
             : `
-                <span class="idiomquest-double-coins-top">
-                    <span class="idiomquest-double-coins-badge" aria-hidden="true">2x</span>
-                    <span>Double Your<br>Coins!</span>
-                </span>
-                <span class="idiomquest-double-coins-sub">Claim</span>
+                ${getDoubleTagClapperSvg()}
+                <span class="idiomquest-double-tag-text">Double Your<br>Coins!</span>
             `;
     }
 
@@ -1430,9 +1466,19 @@ function renderCompleteScreen() {
         barTextEl.textContent = `${info.categoryCompleted}/${info.categoryTotal}`;
     }
 
-    if (catImgEl && info.categoryImage) {
-        catImgEl.src = info.categoryImage;
-        catImgEl.alt = `${info.categoryTitle} Category`;
+    if (thumbWrapEl) {
+        const categoryMeta = idiomQuestCategories.find((c) => c.id === info.categoryId) || idiomQuestCategories[0];
+        if (info.categoryImage) {
+            thumbWrapEl.innerHTML = `<img src="${info.categoryImage}" alt="${info.categoryTitle} Category">`;
+            const imgEl = thumbWrapEl.querySelector('img');
+            if (imgEl) {
+                imgEl.addEventListener('error', () => {
+                    thumbWrapEl.innerHTML = getCategoryIconSvg(categoryMeta ? categoryMeta.iconType : 'paw');
+                }, { once: true });
+            }
+        } else {
+            thumbWrapEl.innerHTML = getCategoryIconSvg(categoryMeta ? categoryMeta.iconType : 'paw');
+        }
     }
 
     if (nextBtn) {
