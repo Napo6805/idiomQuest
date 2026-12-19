@@ -1,0 +1,50 @@
+Here is the complete breakdown in simple English of how your Spin-to-Win wheel will look, where it sits, and how it works from start to finish.
+
+### 1. The Wheel Table (Rewards, Space & Win Chances)
+
+The wheel has 8 equal slices. Visually, every slice looks exactly the same size (12.5% of the circle), while behind the scenes, the game uses these exact probabilities to decide where the pointer lands.
+
+| Slice # | Reward | Visual Space | Win Chance |
+|---|---|---|---|
+| 1 | 50 Coins | 12.5% | 20% |
+| 2 | 1 Hint | 12.5% | 12% |
+| 3 | 10 Coins | 12.5% | 25% |
+| 4 | Free Spin | 12.5% | 10% |
+| 5 | 100 Coins | 12.5% | 10% |
+| 6 | No Reward | 12.5% | 13% |
+| 7 | 1 Reveal | 12.5% | 8% |
+| 8 | 150 Coins + 1 Reveal | 12.5% | 2% |
+
+### 2. Where the Wheel Lives (UI & Screen Layout)
+
+- Home Screen Only: A small, glossy blue-and-white mini wheel card sits at the very bottom-right corner of the Home Screen (matching your existing card style). It will not appear on Gameplay, Progress, Rewards, Store, or Settings.
+
+- Full-Screen Wheel Page: When the player taps that bottom-right mini wheel card, it opens the full-screen Spin-to-Win overlay:
+
+  - Top Left: Your existing Coin Counter pill (updates live when you win coins).
+  - Top Right: Your existing circular X Close Button to exit back to the Home Screen.
+  - Center: The large 8-slice Spin Wheel with a pointer at the top and the main action button underneath.
+
+### 3. How the Whole System Works (Daily Loop & Rules)
+
+- Spin #1 — 1 Free Daily Spin (Works like Daily Play):
+
+  - Every day at local midnight, the wheel resets automatically using your game's local calendar date check.
+  - When the player opens the wheel for the first time that day, the main button says SPIN (FREE). Tapping it spins the wheel right away with no ad and marks today's free spin as used.
+
+- Spins #2 & #3 — 2 Watch-Ad Spins:
+
+  - Once the 1 free spin is used, the button automatically changes to WATCH AD TO SPIN (showing 2 left, then 1 left).
+  - Tapping it triggers an ad and then spins the wheel.
+
+- Bonus "Free Spin" Slice:
+
+  - If the wheel lands on Free Spin, the player gets an immediate extra spin right away without using up their daily free spin or their 2 ad spins.
+
+- Instant Rewards & Saving:
+
+  - As soon as the wheel stops on a slice, the won Coins, Hints, or Reveals are immediately added to the player's saved totals in localStorage (and if they ever tap Delete Account in Settings, the wheel resets back to fresh along with everything else).
+
+- Midnight Countdown Lock:
+
+  - Once the 1 Free Spin + 2 Ad Spins are all used for the day, the button disables and shows the live countdown timer until local midnight (just like Daily Play: Next: Xh XXm).
