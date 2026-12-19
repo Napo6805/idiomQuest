@@ -308,6 +308,28 @@ const IDIOM_QUEST_ALL_CHALLENGES_REWARD = {
     reveals: 1
 };
 
+/* SPIN-TO-WIN CONFIG (MATCHING REFERENCE IMAGE LAYOUT & WEIGHTS) */
+const IDIOM_QUEST_SPIN_SLICES = [
+    { id: 'coins-10', labelTop: '10', labelBottom: 'Coins', color: '#ffc425', weight: 25, coins: 10, hints: 0, reveals: 0, freeSpin: false, summary: 'Won 10 Coins!' },
+    { id: 'coins-50', labelTop: '50', labelBottom: 'Coins', color: '#70c6ff', weight: 20, coins: 50, hints: 0, reveals: 0, freeSpin: false, summary: 'Won 50 Coins!' },
+    { id: 'no-reward', labelTop: 'No', labelBottom: 'Reward', color: '#f2f5fa', weight: 13, coins: 0, hints: 0, reveals: 0, freeSpin: false, summary: 'No Reward this time!' },
+    { id: 'hint-1', labelTop: '1', labelBottom: 'Hint', color: '#b894ff', weight: 12, coins: 0, hints: 1, reveals: 0, freeSpin: false, summary: 'Won 1 Hint!' },
+    { id: 'coins-100', labelTop: '100', labelBottom: 'Coins', color: '#82e854', weight: 10, coins: 100, hints: 0, reveals: 0, freeSpin: false, summary: 'Won 100 Coins!' },
+    { id: 'free-spin', labelTop: 'Free', labelBottom: 'Spin', color: '#ff7ca8', weight: 10, coins: 0, hints: 0, reveals: 0, freeSpin: true, summary: 'Bonus Free Spin!' },
+    { id: 'reveal-1', labelTop: '1', labelBottom: 'Reveal', color: '#61ebd0', weight: 8, coins: 0, hints: 0, reveals: 1, freeSpin: false, summary: 'Won 1 Reveal!' },
+    { id: 'jackpot', labelTop: '150 Coins +', labelBottom: '1 Reveal', color: '#b29cff', weight: 2, coins: 150, hints: 0, reveals: 1, freeSpin: false, summary: 'Won 150 Coins + 1 Reveal!' }
+];
+
+const IDIOM_QUEST_SPIN_MAX_AD_SPINS = 2;
+
+function createFreshSpinState() {
+    return {
+        dateKey: null,
+        freeSpinUsed: false,
+        adSpinsUsed: 0
+    };
+}
+
 function getLocalCalendarDateKey(dateObj = new Date()) {
     const year = dateObj.getFullYear();
     const month = String(dateObj.getMonth() + 1).padStart(2, '0');
@@ -415,7 +437,8 @@ const idiomQuestDefaultState = {
         pureWitStreak: { ...idiomQuestDefaultRewards.pureWitStreak },
         categoryMaster: { ...idiomQuestDefaultRewards.categoryMaster },
         allChallengesClaimed: idiomQuestDefaultRewards.allChallengesClaimed
-    }
+    },
+    spinToWin: createFreshSpinState()
 };
 
 function createFreshIdiomQuestState() {
@@ -436,7 +459,8 @@ function createFreshIdiomQuestState() {
             pureWitStreak: { ...idiomQuestDefaultRewards.pureWitStreak },
             categoryMaster: { ...idiomQuestDefaultRewards.categoryMaster },
             allChallengesClaimed: idiomQuestDefaultRewards.allChallengesClaimed
-        }
+        },
+        spinToWin: createFreshSpinState()
     };
 }
 
@@ -445,6 +469,9 @@ let idiomQuestLevelsList = [];
 let idiomQuestActiveLevelData = null;
 let idiomQuestLastCompletedInfo = null;
 let idiomQuestDailyCountdownIntervalId = null;
+let idiomQuestSpinCountdownIntervalId = null;
+let idiomQuestWheelRotation = 0;
+let idiomQuestIsSpinning = false;
 
 /* GAMEPLAY STATE (STRICTLY DRIVEN BY level.json) */
 let idiomQuestGameplayState = {
@@ -474,6 +501,19 @@ function mergeRewardChallenge(savedItem, defaultItem) {
         target: typeof savedItem.target === 'number' ? savedItem.target : defaultItem.target,
         claimed: typeof savedItem.claimed === 'boolean' ? savedItem.claimed : defaultItem.claimed,
         claimedDateKey: typeof savedItem.claimedDateKey === 'string' ? savedItem.claimedDateKey : defaultItem.claimedDateKey
+    };
+}
+
+function mergeSpinState(savedSpin) {
+    if (!savedSpin || typeof savedSpin !== 'object') {
+        return createFreshSpinState();
+    }
+    return {
+        dateKey: typeof savedSpin.dateKey === 'string' ? savedSpin.dateKey : null,
+        freeSpinUsed: Boolean(savedSpin.freeSpinUsed),
+        adSpinsUsed: typeof savedSpin.adSpinsUsed === 'number'
+            ? Math.max(0, Math.min(IDIOM_QUEST_SPIN_MAX_AD_SPINS, Math.floor(savedSpin.adSpinsUsed)))
+            : 0
     };
 }
 
@@ -526,7 +566,8 @@ function loadIdiomQuestState() {
                 allChallengesClaimed: typeof savedRewards.allChallengesClaimed === 'boolean'
                     ? savedRewards.allChallengesClaimed
                     : idiomQuestDefaultRewards.allChallengesClaimed
-            }
+            },
+            spinToWin: mergeSpinState(parsed.spinToWin)
         };
     } catch (error) {
         console.error('idiomQuest: Could not load saved game state.', error);
@@ -586,6 +627,11 @@ function saveIdiomQuestState() {
                     claimed: idiomQuestState.rewards.categoryMaster.claimed
                 },
                 allChallengesClaimed: idiomQuestState.rewards.allChallengesClaimed
+            },
+            spinToWin: {
+                dateKey: idiomQuestState.spinToWin.dateKey,
+                freeSpinUsed: idiomQuestState.spinToWin.freeSpinUsed,
+                adSpinsUsed: idiomQuestState.spinToWin.adSpinsUsed
             }
         }));
     } catch (error) {
@@ -602,6 +648,7 @@ function resetIdiomQuestAccountCompletely() {
         clearTimeout(idiomQuestGameplayState.completeTimerId);
     }
     stopDailyCountdownTimer();
+    stopSpinCountdownTimer();
 
     try {
         localStorage.removeItem(IDIOM_QUEST_STORAGE_KEY);
@@ -619,9 +666,25 @@ function resetIdiomQuestAccountCompletely() {
     idiomQuestState.soundEnabled = freshState.soundEnabled;
     idiomQuestState.language = freshState.language;
     idiomQuestState.rewards = freshState.rewards;
+    idiomQuestState.spinToWin = freshState.spinToWin;
 
     idiomQuestPreviousScreen = 'home';
     idiomQuestLastCompletedInfo = null;
+    idiomQuestWheelRotation = 0;
+    idiomQuestIsSpinning = false;
+
+    const spinnerEl = document.getElementById('idiomQuestWheelSpinner');
+    if (spinnerEl) {
+        spinnerEl.style.transition = 'none';
+        spinnerEl.style.transform = 'rotate(0deg)';
+        void spinnerEl.offsetWidth;
+        spinnerEl.style.transition = '';
+    }
+
+    const bannerEl = document.getElementById('idiomQuestSpinResultBanner');
+    if (bannerEl) {
+        bannerEl.textContent = 'Tap below to spin!';
+    }
 
     idiomQuestCategories.forEach((category, idx) => {
         category.unlocked = idx === 0;
@@ -635,11 +698,13 @@ function resetIdiomQuestAccountCompletely() {
     }
 
     syncDailyPlayState();
+    syncSpinToWinState();
     updateIdiomQuestCoins();
     syncIdiomQuestAudioUi();
     renderIdiomQuestProgressList();
     renderIdiomQuestRewardsList();
     renderIdiomQuestStoreList();
+    renderSpinToWinUi();
     renderActiveGameplayLevel();
 }
 
@@ -680,6 +745,240 @@ function syncCategoryRewardsForCategory(categoryId) {
         r.allChallengesClaimed = false;
         saveIdiomQuestState();
     }
+}
+
+/* SPIN-TO-WIN STATE, WHEEL RENDERING & LOGIC */
+function syncSpinToWinState() {
+    const spin = idiomQuestState.spinToWin;
+    const todayKey = getLocalCalendarDateKey();
+    if (spin.dateKey !== todayKey) {
+        spin.dateKey = todayKey;
+        spin.freeSpinUsed = false;
+        spin.adSpinsUsed = 0;
+    }
+}
+
+function polarToCartesian(cx, cy, r, angleDeg) {
+    const rad = ((angleDeg - 90) * Math.PI) / 180;
+    return {
+        x: cx + r * Math.cos(rad),
+        y: cy + r * Math.sin(rad)
+    };
+}
+
+function buildSpinWheelSvg() {
+    const svgEl = document.getElementById('idiomQuestWheelSvg');
+    const rimEl = document.getElementById('idiomQuestWheelRim');
+    if (!svgEl) return;
+
+    const sliceCount = IDIOM_QUEST_SPIN_SLICES.length;
+    const sliceAngle = 360 / sliceCount;
+    const cx = 200;
+    const cy = 200;
+    const r = 198;
+
+    let markup = '';
+
+    IDIOM_QUEST_SPIN_SLICES.forEach((slice, idx) => {
+        const startAngle = idx * sliceAngle;
+        const endAngle = (idx + 1) * sliceAngle;
+        const midAngle = startAngle + sliceAngle / 2;
+
+        const p1 = polarToCartesian(cx, cy, r, startAngle);
+        const p2 = polarToCartesian(cx, cy, r, endAngle);
+
+        const pathD = [
+            `M ${cx} ${cy}`,
+            `L ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`,
+            `A ${r} ${r} 0 0 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`,
+            'Z'
+        ].join(' ');
+
+        const labelPos = polarToCartesian(cx, cy, 126, midAngle);
+        const textColor = slice.color === '#f2f5fa' ? '#1a2740' : '#111d33';
+
+        markup += `<path d="${pathD}" fill="${slice.color}" stroke="#ffffff" stroke-width="3"/>`;
+        markup += `
+            <text
+                x="${labelPos.x.toFixed(2)}"
+                y="${labelPos.y.toFixed(2)}"
+                fill="${textColor}"
+                font-family="Trebuchet MS, Nunito, sans-serif"
+                font-size="22"
+                font-weight="900"
+                text-anchor="middle"
+                transform="rotate(${midAngle.toFixed(2)} ${labelPos.x.toFixed(2)} ${labelPos.y.toFixed(2)})"
+            >
+                <tspan x="${labelPos.x.toFixed(2)}" dy="-4">${slice.labelTop}</tspan>
+                <tspan x="${labelPos.x.toFixed(2)}" dy="24">${slice.labelBottom}</tspan>
+            </text>
+        `;
+    });
+
+    svgEl.innerHTML = markup;
+
+    if (rimEl && !rimEl.querySelector('.idiomquest-wheel-bulb')) {
+        const bulbCount = 16;
+        for (let i = 0; i < bulbCount; i += 1) {
+            const angle = (i * 360) / bulbCount;
+            const bulb = document.createElement('span');
+            bulb.className = 'idiomquest-wheel-bulb';
+            bulb.style.transform = `rotate(${angle}deg) translateY(-158px)`;
+            rimEl.appendChild(bulb);
+        }
+    }
+}
+
+function pickWeightedSpinSliceIndex() {
+    const totalWeight = IDIOM_QUEST_SPIN_SLICES.reduce((sum, s) => sum + s.weight, 0);
+    let roll = Math.random() * totalWeight;
+    for (let i = 0; i < IDIOM_QUEST_SPIN_SLICES.length; i += 1) {
+        roll -= IDIOM_QUEST_SPIN_SLICES[i].weight;
+        if (roll <= 0) return i;
+    }
+    return 0;
+}
+
+function renderSpinToWinUi() {
+    syncSpinToWinState();
+
+    const btnEl = document.getElementById('idiomQuestSpinActionBtn');
+    const mainEl = document.getElementById('idiomQuestSpinActionMain');
+    const subEl = document.getElementById('idiomQuestSpinActionSub');
+    if (!btnEl || !mainEl || !subEl) return;
+
+    const spin = idiomQuestState.spinToWin;
+    const adLeft = Math.max(0, IDIOM_QUEST_SPIN_MAX_AD_SPINS - spin.adSpinsUsed);
+
+    if (idiomQuestIsSpinning) {
+        btnEl.disabled = true;
+        mainEl.textContent = 'SPINNING...';
+        subEl.textContent = 'Good luck!';
+        return;
+    }
+
+    if (!spin.freeSpinUsed) {
+        btnEl.disabled = false;
+        mainEl.textContent = 'SPIN (FREE)';
+        subEl.textContent = '1 Free Daily Spin';
+        return;
+    }
+
+    if (adLeft > 0) {
+        btnEl.disabled = false;
+        mainEl.textContent = 'WATCH AD TO SPIN';
+        subEl.textContent = `${adLeft} left today`;
+        return;
+    }
+
+    btnEl.disabled = true;
+    mainEl.textContent = `Next: ${getTimeUntilLocalMidnightText()}`;
+    subEl.textContent = 'Daily spins used';
+}
+
+function startSpinCountdownTimer() {
+    stopSpinCountdownTimer();
+    idiomQuestSpinCountdownIntervalId = setInterval(() => {
+        const spinLayer = document.getElementById('idiomQuestSpinLayer');
+        if (!spinLayer || !spinLayer.classList.contains('is-active')) {
+            stopSpinCountdownTimer();
+            return;
+        }
+        const prevDate = idiomQuestState.spinToWin.dateKey;
+        syncSpinToWinState();
+        if (prevDate !== idiomQuestState.spinToWin.dateKey) {
+            saveIdiomQuestState();
+        }
+        renderSpinToWinUi();
+    }, 15000);
+}
+
+function stopSpinCountdownTimer() {
+    if (idiomQuestSpinCountdownIntervalId) {
+        clearInterval(idiomQuestSpinCountdownIntervalId);
+        idiomQuestSpinCountdownIntervalId = null;
+    }
+}
+
+function triggerMockRewardedAd() {
+    return new Promise((resolve) => {
+        setTimeout(() => resolve(true), 350);
+    });
+}
+
+async function handleSpinToWinAction() {
+    if (idiomQuestIsSpinning) return;
+    syncSpinToWinState();
+
+    const spin = idiomQuestState.spinToWin;
+    const adLeft = Math.max(0, IDIOM_QUEST_SPIN_MAX_AD_SPINS - spin.adSpinsUsed);
+    const isFreeSpin = !spin.freeSpinUsed;
+
+    if (!isFreeSpin && adLeft <= 0) {
+        renderSpinToWinUi();
+        return;
+    }
+
+    idiomQuestIsSpinning = true;
+    renderSpinToWinUi();
+
+    if (!isFreeSpin) {
+        const bannerEl = document.getElementById('idiomQuestSpinResultBanner');
+        if (bannerEl) bannerEl.textContent = 'Watching ad...';
+        await triggerMockRewardedAd();
+        spin.adSpinsUsed += 1;
+    } else {
+        spin.freeSpinUsed = true;
+    }
+
+    saveIdiomQuestState();
+
+    const sliceCount = IDIOM_QUEST_SPIN_SLICES.length;
+    const sliceAngle = 360 / sliceCount;
+    const winningIndex = pickWeightedSpinSliceIndex();
+    const winningSlice = IDIOM_QUEST_SPIN_SLICES[winningIndex];
+
+    const sliceCenterAngle = winningIndex * sliceAngle + sliceAngle / 2;
+    const targetMod = (360 - sliceCenterAngle) % 360;
+    const currentMod = ((idiomQuestWheelRotation % 360) + 360) % 360;
+    const delta = (targetMod - currentMod + 360) % 360;
+    idiomQuestWheelRotation += 360 * 6 + delta;
+
+    const spinnerEl = document.getElementById('idiomQuestWheelSpinner');
+    if (spinnerEl) {
+        spinnerEl.style.transform = `rotate(${idiomQuestWheelRotation}deg)`;
+    }
+
+    const bannerEl = document.getElementById('idiomQuestSpinResultBanner');
+    if (bannerEl) {
+        bannerEl.textContent = 'Spinning...';
+    }
+
+    setTimeout(() => {
+        if (winningSlice.freeSpin) {
+            if (!spin.freeSpinUsed) {
+                spin.freeSpinUsed = false;
+            } else if (spin.adSpinsUsed > 0) {
+                spin.adSpinsUsed = Math.max(0, spin.adSpinsUsed - 1);
+            } else {
+                spin.freeSpinUsed = false;
+            }
+        } else {
+            if (winningSlice.coins > 0) idiomQuestState.coins += winningSlice.coins;
+            if (winningSlice.hints > 0) idiomQuestState.hints += winningSlice.hints;
+            if (winningSlice.reveals > 0) idiomQuestState.reveals += winningSlice.reveals;
+            updateIdiomQuestCoins();
+        }
+
+        saveIdiomQuestState();
+
+        if (bannerEl) {
+            bannerEl.textContent = winningSlice.summary;
+        }
+
+        idiomQuestIsSpinning = false;
+        renderSpinToWinUi();
+    }, 4450);
 }
 
 /* PORTRAIT ORIENTATION */
@@ -2175,6 +2474,7 @@ function hideAllIdiomQuestLayers() {
         'idiomQuestLogoScreen',
         'idiomQuestLoadingLayer',
         'idiomQuestHomeLayer',
+        'idiomQuestSpinLayer',
         'idiomQuestSettingsLayer',
         'idiomQuestProgressLayer',
         'idiomQuestRewardsLayer',
@@ -2187,6 +2487,7 @@ function hideAllIdiomQuestLayers() {
         if (el) el.classList.remove('is-active');
     });
     stopDailyCountdownTimer();
+    stopSpinCountdownTimer();
 }
 
 function showIdiomQuestHomeScreen() {
@@ -2196,6 +2497,27 @@ function showIdiomQuestHomeScreen() {
     hideAllIdiomQuestLayers();
     if (bgImg) bgImg.classList.add('is-active');
     if (homeLayer) homeLayer.classList.add('is-active');
+}
+
+function openIdiomQuestSpinScreen(fromScreen) {
+    idiomQuestPreviousScreen = fromScreen || 'home';
+    const bgImg = document.getElementById('idiomQuestBgImg');
+    const spinLayer = document.getElementById('idiomQuestSpinLayer');
+
+    syncSpinToWinState();
+    saveIdiomQuestState();
+    updateIdiomQuestCoins();
+    renderSpinToWinUi();
+
+    hideAllIdiomQuestLayers();
+    if (bgImg) bgImg.classList.add('is-active');
+    if (spinLayer) spinLayer.classList.add('is-active');
+    startSpinCountdownTimer();
+}
+
+function closeIdiomQuestSpinScreen() {
+    if (idiomQuestIsSpinning) return;
+    showIdiomQuestHomeScreen();
 }
 
 function openIdiomQuestSettingsScreen(fromScreen) {
@@ -2217,6 +2539,8 @@ function closeIdiomQuestSettingsScreen() {
         openIdiomQuestRewardsScreen('home');
     } else if (idiomQuestPreviousScreen === 'store') {
         openIdiomQuestStoreScreen('home');
+    } else if (idiomQuestPreviousScreen === 'spin') {
+        openIdiomQuestSpinScreen('home');
     } else {
         showIdiomQuestHomeScreen();
     }
@@ -2369,7 +2693,10 @@ function startIdiomQuestSequence() {
 function initIdiomQuestMenu() {
     lockIdiomQuestPortrait();
     syncDailyPlayState();
+    syncSpinToWinState();
     saveIdiomQuestState();
+    buildSpinWheelSvg();
+    renderSpinToWinUi();
     updateIdiomQuestCoins();
     syncIdiomQuestAudioUi();
     loadLevelsFromJson();
@@ -2387,6 +2714,9 @@ function initIdiomQuestMenu() {
     const closeRewardsBtn = document.getElementById('idiomQuestCloseRewardsBtn');
     const storeBtn = document.getElementById('idiomQuestStoreBtn');
     const closeStoreBtn = document.getElementById('idiomQuestCloseStoreBtn');
+    const spinMiniCard = document.getElementById('idiomQuestSpinMiniCard');
+    const closeSpinBtn = document.getElementById('idiomQuestCloseSpinBtn');
+    const spinActionBtn = document.getElementById('idiomQuestSpinActionBtn');
     const gameplayHomeBtn = document.getElementById('idiomQuestGameplayHomeBtn');
     const hintBtn = document.getElementById('idiomQuestHintBtn');
     const revealBtn = document.getElementById('idiomQuestRevealBtn');
@@ -2402,6 +2732,24 @@ function initIdiomQuestMenu() {
     if (playBtn) {
         playBtn.addEventListener('click', () => {
             openIdiomQuestGameplayScreen('home', true);
+        });
+    }
+
+    if (spinMiniCard) {
+        spinMiniCard.addEventListener('click', () => {
+            openIdiomQuestSpinScreen('home');
+        });
+    }
+
+    if (closeSpinBtn) {
+        closeSpinBtn.addEventListener('click', () => {
+            closeIdiomQuestSpinScreen();
+        });
+    }
+
+    if (spinActionBtn) {
+        spinActionBtn.addEventListener('click', () => {
+            handleSpinToWinAction();
         });
     }
 
@@ -2595,4 +2943,4 @@ if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initIdiomQuestMenu);
 } else {
     initIdiomQuestMenu();
-    }
+}
