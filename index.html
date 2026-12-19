@@ -422,89 +422,96 @@
             filter: drop-shadow(0 2px 4px rgba(255, 255, 255, 0.75));
         }
 
-        /* HOME MINI SPIN WHEEL CARD (HOME SCREEN ONLY) */
+        /* HOME MINI SPIN WHEEL (STANDALONE, MATCHES FULL-SCREEN CARTOON WHEEL) */
         .idiomquest-spin-mini-card {
             position: absolute;
             right: 16px;
             bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px));
-            width: 82px;
-            padding: 7px 6px 6px;
-            border-radius: 20px;
-            border: 2px solid #78c9f5;
-            background: linear-gradient(145deg, rgba(255, 255, 255, 0.94), rgba(225, 242, 255, 0.86));
-            box-shadow:
-                0 6px 14px rgba(14, 75, 132, 0.22),
-                inset 0 2px 4px rgba(255, 255, 255, 0.95),
-                inset 0 -2px 4px rgba(100, 174, 224, 0.18);
-            display: flex;
-            flex-direction: column;
+            width: 72px;
+            height: 72px;
+            padding: 0;
+            border: none;
+            background: transparent;
+            box-shadow: none;
+            display: inline-flex;
             align-items: center;
-            gap: 4px;
+            justify-content: center;
             cursor: pointer;
             z-index: 3;
             transition: transform 0.12s ease;
         }
 
         .idiomquest-spin-mini-card::after {
-            content: "";
-            position: absolute;
-            inset: 3px;
-            border: 1px solid rgba(255, 255, 255, 0.84);
-            border-radius: 17px;
-            pointer-events: none;
+            display: none;
         }
 
         .idiomquest-spin-mini-card:active {
-            transform: scale(0.93);
+            transform: scale(0.92);
         }
 
         .idiomquest-spin-mini-wheel {
             position: relative;
-            z-index: 1;
-            width: 52px;
-            height: 52px;
+            width: 72px;
+            height: 72px;
             border-radius: 50%;
-            border: 3px solid #0d74e8;
-            box-shadow: 0 2px 6px rgba(7, 83, 165, 0.25);
-            overflow: hidden;
-            background: conic-gradient(
-                #ffc425 0deg 45deg,
-                #70c6ff 45deg 90deg,
-                #f2f5fa 90deg 135deg,
-                #b894ff 135deg 180deg,
-                #82e854 180deg 225deg,
-                #ff7ca8 225deg 270deg,
-                #61ebd0 270deg 315deg,
-                #b29cff 315deg 360deg
-            );
+            padding: 5px;
+            background: radial-gradient(circle at 35% 25%, #84d8ff 0%, #269af2 52%, #0c62bd 92%);
+            border: 2.5px solid #e6f7ff;
+            box-shadow:
+                0 6px 14px rgba(10, 58, 118, 0.34),
+                inset 0 2px 4px rgba(255, 255, 255, 0.75);
+            overflow: visible;
             display: flex;
             align-items: center;
             justify-content: center;
+        }
+
+        .idiomquest-spin-mini-wheel::before {
+            content: "";
+            position: absolute;
+            top: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 12px;
+            height: 14px;
+            border-radius: 6px 6px 8px 8px;
+            background: linear-gradient(180deg, #fff099, #f7b319);
+            border: 1.5px solid #ffffff;
+            box-shadow: 0 2px 4px rgba(10, 48, 96, 0.3);
+            z-index: 4;
+        }
+
+        .idiomquest-spin-mini-wheel-svg {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            display: block;
+            overflow: hidden;
+            border: 1.5px solid #ffffff;
         }
 
         .idiomquest-spin-mini-wheel::after {
             content: "★";
-            width: 18px;
-            height: 18px;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 22px;
+            height: 22px;
             border-radius: 50%;
-            background: radial-gradient(circle at 35% 30%, #ffe978, #f3a600);
-            border: 2px solid #168bea;
+            background: radial-gradient(circle at 35% 30%, #fff4a3, #f6b314);
+            border: 2px solid #ffffff;
             color: #ffffff;
-            font-size: 9px;
+            font-size: 11px;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+            box-shadow: 0 2px 4px rgba(10, 48, 96, 0.32);
+            z-index: 3;
         }
 
         .idiomquest-spin-mini-label {
-            position: relative;
-            z-index: 1;
-            color: #0750a0;
-            font-size: 0.66rem;
-            font-weight: 900;
-            letter-spacing: 0.04em;
-            line-height: 1;
+            display: none;
         }
 
         /* FULL-SCREEN SPIN-TO-WIN LAYER */
@@ -580,7 +587,7 @@
             width: 46px;
             height: 56px;
             z-index: 6;
-            filter: drop-shadow(0 4px 8px rgba(10, 48, 96, 0.35));
+            filter: drop-shadow(0 4px 8px rgba(10, 48, 96, 0.32));
             pointer-events: none;
         }
 
@@ -589,24 +596,24 @@
             width: 100%;
             height: 100%;
             border-radius: 50%;
-            padding: 13px;
-            background: radial-gradient(circle at 35% 25%, #65c9ff 0%, #168bea 48%, #0754a8 86%, #053a7a 100%);
-            border: 3px solid #bce8ff;
+            padding: 14px;
+            background: radial-gradient(circle at 35% 25%, #84d8ff 0%, #269af2 52%, #0c62bd 92%, #084894 100%);
+            border: 3.5px solid #e6f7ff;
             box-shadow:
-                0 10px 24px rgba(7, 62, 125, 0.38),
-                inset 0 2px 6px rgba(255, 255, 255, 0.65);
+                0 10px 24px rgba(7, 62, 125, 0.34),
+                inset 0 3px 8px rgba(255, 255, 255, 0.78);
         }
 
         .idiomquest-wheel-bulb {
             position: absolute;
             top: 50%;
             left: 50%;
-            width: 9px;
-            height: 9px;
-            margin: -4.5px 0 0 -4.5px;
+            width: 10px;
+            height: 10px;
+            margin: -5px 0 0 -5px;
             border-radius: 50%;
-            background: radial-gradient(circle at 35% 35%, #ffffff, #fff2a6 60%, #ffd24c 100%);
-            box-shadow: 0 0 8px rgba(255, 248, 190, 0.95);
+            background: radial-gradient(circle at 35% 35%, #ffffff, #fff5ba 65%, #ffe07d 100%);
+            box-shadow: 0 0 9px rgba(255, 250, 210, 0.98);
             pointer-events: none;
             z-index: 3;
         }
@@ -617,8 +624,8 @@
             height: 100%;
             border-radius: 50%;
             overflow: hidden;
-            border: 2px solid #ffffff;
-            box-shadow: inset 0 0 10px rgba(0, 28, 70, 0.25);
+            border: 2.5px solid #ffffff;
+            box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.45);
             transform: rotate(0deg);
             transition: transform 4.4s cubic-bezier(0.14, 0.88, 0.22, 1);
             will-change: transform;
@@ -635,12 +642,12 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            width: 68px;
-            height: 68px;
+            width: 70px;
+            height: 70px;
             border-radius: 50%;
-            background: radial-gradient(circle at 35% 25%, #65c9ff 0%, #168bea 58%, #0754a8 100%);
-            border: 3px solid #d6f1ff;
-            box-shadow: 0 5px 12px rgba(7, 52, 108, 0.36);
+            background: radial-gradient(circle at 35% 25%, #84d8ff 0%, #269af2 60%, #0c62bd 100%);
+            border: 3.5px solid #ffffff;
+            box-shadow: 0 5px 12px rgba(7, 52, 108, 0.34);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -649,18 +656,18 @@
         }
 
         .idiomquest-wheel-center-star {
-            width: 44px;
-            height: 44px;
+            width: 46px;
+            height: 46px;
             border-radius: 50%;
-            background: radial-gradient(circle at 35% 28%, #fff49c 0%, #ffc928 60%, #e08d00 100%);
-            border: 2px solid #fffbe0;
+            background: radial-gradient(circle at 35% 28%, #fff7b2 0%, #ffd447 62%, #f0a418 100%);
+            border: 2.5px solid #ffffff;
             display: flex;
             align-items: center;
             justify-content: center;
             color: #ffffff;
-            font-size: 22px;
+            font-size: 23px;
             line-height: 1;
-            text-shadow: 0 1px 2px rgba(130, 72, 0, 0.45);
+            text-shadow: 0 1px 2px rgba(155, 92, 0, 0.35);
         }
 
         .idiomquest-spin-result-banner {
@@ -3403,7 +3410,7 @@
 
                 <button type="button" class="idiomquest-settings-btn" id="idiomQuestSettingsBtn" aria-label="Settings">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58ZM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6Z"/>
+                        <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l2.01-1.58ZM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6Z"/>
                     </svg>
                 </button>
             </div>
@@ -3443,7 +3450,9 @@
             </div>
 
             <button type="button" class="idiomquest-spin-mini-card" id="idiomQuestSpinMiniCard" aria-label="Open Spin to Win Wheel">
-                <span class="idiomquest-spin-mini-wheel" aria-hidden="true"></span>
+                <span class="idiomquest-spin-mini-wheel" aria-hidden="true">
+                    <svg class="idiomquest-spin-mini-wheel-svg" id="idiomQuestMiniWheelSvg" viewBox="0 0 400 400"></svg>
+                </span>
                 <span class="idiomquest-spin-mini-label">SPIN</span>
             </button>
         </div>
@@ -3469,14 +3478,14 @@
 
                 <div class="idiomquest-wheel-stage">
                     <svg class="idiomquest-wheel-pointer" viewBox="0 0 60 72" aria-hidden="true">
-                        <path d="M30 68 L11 33 A21 21 0 1 1 49 33 Z" fill="url(#spinPointerGrad)" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round"/>
-                        <circle cx="30" cy="26" r="10.5" fill="#ffe678" stroke="#c77800" stroke-width="2.5"/>
+                        <path d="M30 68 L11 33 A21 21 0 1 1 49 33 Z" fill="url(#spinPointerGrad)" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/>
+                        <circle cx="30" cy="26" r="10.5" fill="#ffe985" stroke="#ffffff" stroke-width="2.5"/>
                         <polygon points="30,19 32.4,24 38,24.6 33.8,28.3 35,33.8 30,30.9 25,33.8 26.2,28.3 22,24.6 27.6,24" fill="#ffffff"/>
                         <defs>
                             <linearGradient id="spinPointerGrad" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stop-color="#ffe77a"/>
-                                <stop offset="65%" stop-color="#f7ad0e"/>
-                                <stop offset="100%" stop-color="#c97200"/>
+                                <stop offset="0%" stop-color="#fff099"/>
+                                <stop offset="65%" stop-color="#f8b61e"/>
+                                <stop offset="100%" stop-color="#dc8807"/>
                             </linearGradient>
                         </defs>
                     </svg>
