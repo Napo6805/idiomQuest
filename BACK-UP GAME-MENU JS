@@ -2595,4 +2595,4 @@ if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initIdiomQuestMenu);
 } else {
     initIdiomQuestMenu();
-}
+    }
