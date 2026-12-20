@@ -1,3 +1,9 @@
+import {
+    initIdiomQuestWheel,
+    closeIdiomQuestWheelScreen,
+    resetIdiomQuestWheelState
+} from './wheel.js';
+
 const IDIOM_QUEST_STORAGE_KEY = 'idiomquest_save_v1';
 const IDIOM_QUEST_LEVELS_URL = './level.json';
 const IDIOM_QUEST_HINT_COST = 100;
@@ -609,6 +615,8 @@ function resetIdiomQuestAccountCompletely() {
         console.error('idiomQuest: Could not clear saved account storage.', error);
     }
 
+    resetIdiomQuestWheelState();
+
     const freshState = createFreshIdiomQuestState();
     idiomQuestState.coins = freshState.coins;
     idiomQuestState.hints = freshState.hints;
@@ -697,6 +705,23 @@ function updateIdiomQuestCoins() {
     coinEls.forEach((coinEl) => {
         coinEl.textContent = String(idiomQuestState.coins);
     });
+}
+
+/* GRANT PRIZE FROM PRIZE WHEEL */
+function grantPrizeFromWheel(type, amount) {
+    const numericAmount = Number(amount) || 0;
+    if (numericAmount <= 0) return;
+
+    if (type === 'coins') {
+        idiomQuestState.coins += numericAmount;
+    } else if (type === 'hints') {
+        idiomQuestState.hints += numericAmount;
+    } else if (type === 'reveals') {
+        idiomQuestState.reveals += numericAmount;
+    }
+
+    updateIdiomQuestCoins();
+    saveIdiomQuestState();
 }
 
 /* SETTINGS UI SYNC */
@@ -2186,6 +2211,7 @@ function hideAllIdiomQuestLayers() {
         const el = document.getElementById(id);
         if (el) el.classList.remove('is-active');
     });
+    closeIdiomQuestWheelScreen();
     stopDailyCountdownTimer();
 }
 
@@ -2366,13 +2392,25 @@ function startIdiomQuestSequence() {
 }
 
 /* EVENT WIRING */
-function initIdiomQuestMenu() {
+async function initIdiomQuestMenu() {
     lockIdiomQuestPortrait();
     syncDailyPlayState();
     saveIdiomQuestState();
     updateIdiomQuestCoins();
     syncIdiomQuestAudioUi();
     loadLevelsFromJson();
+
+    await initIdiomQuestWheel({
+        onBeforeOpenWheel: () => {
+            hideAllIdiomQuestLayers();
+        },
+        onCloseWheel: () => {
+            showIdiomQuestHomeScreen();
+        },
+        onGrantPrize: (type, amount) => {
+            grantPrizeFromWheel(type, amount);
+        }
+    });
 
     const playBtn = document.getElementById('idiomQuestPlayBtn');
     const settingsBtn = document.getElementById('idiomQuestSettingsBtn');
@@ -2595,4 +2633,4 @@ if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initIdiomQuestMenu);
 } else {
     initIdiomQuestMenu();
-    }
+}
