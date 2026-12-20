@@ -1,6 +1,5 @@
 /* IDIOM QUEST — PRIZE WHEEL: HYBRID WEIGHTED RNG, STOPPING ANGLE & ROTATIONAL PHYSICS */
 
-const WHEEL_TEMPLATE_URL = './wheel.html';
 const WHEEL_STORAGE_KEY = 'idiomquest_wheel_v1';
 const WHEEL_GAME_STORAGE_KEY = 'idiomquest_save_v1';
 const WHEEL_MAX_AD_SPINS_PER_DAY = 2;
@@ -160,7 +159,11 @@ const WHEEL_PRIZES = [
     }
 ];
 
-let wheelExternalHooks = null;
+let wheelCallbacks = {
+    onBeforeOpenWheel: null,
+    onCloseWheel: null,
+    onGrantPrize: null
+};
 let wheelCountdownTimerId = null;
 
 const wheelRuntime = {
@@ -247,45 +250,6 @@ function syncWheelDailyReset() {
         wheelDailyState.adSpinsUsed = 0;
         wheelDailyState.bonusFreeSpins = 0;
         saveWheelDailyState();
-    }
-}
-
-/* AUTOMATIC TEMPLATE MOUNTING FROM wheel.html */
-async function mountWheelTemplateFromHtml() {
-    if (document.getElementById('idiomQuestWheelLayer')) {
-        return;
-    }
-
-    try {
-        const response = await fetch(WHEEL_TEMPLATE_URL, { cache: 'no-store' });
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-        }
-        const htmlText = await response.text();
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(htmlText, 'text/html');
-
-        const styleEl = doc.querySelector('style');
-        if (styleEl && !document.getElementById('idiomQuestWheelStyles')) {
-            const injectedStyle = document.createElement('style');
-            injectedStyle.id = 'idiomQuestWheelStyles';
-            injectedStyle.textContent = styleEl.textContent;
-            document.head.appendChild(injectedStyle);
-        }
-
-        const homeLayer = document.getElementById('idiomQuestHomeLayer');
-        const openBtn = doc.getElementById('idiomQuestOpenWheelBtn');
-        if (homeLayer && openBtn) {
-            homeLayer.appendChild(document.importNode(openBtn, true));
-        }
-
-        const container = document.getElementById('idiomQuestContainer');
-        const wheelLayer = doc.getElementById('idiomQuestWheelLayer');
-        if (container && wheelLayer) {
-            container.appendChild(document.importNode(wheelLayer, true));
-        }
-    } catch (error) {
-        console.error('idiomQuest Wheel: Failed to load wheel.html.', error);
     }
 }
 
@@ -393,8 +357,8 @@ function creditWheelPrizeOnce(prize, spinId) {
         return;
     }
 
-    if (wheelExternalHooks && typeof wheelExternalHooks.grantPrize === 'function') {
-        wheelExternalHooks.grantPrize(prize.type, prize.amount);
+    if (typeof wheelCallbacks.onGrantPrize === 'function') {
+        wheelCallbacks.onGrantPrize(prize.type, prize.amount);
         return;
     }
 
@@ -420,7 +384,7 @@ function creditWheelPrizeOnce(prize, spinId) {
     }
 }
 
-/* SVG WHEEL SLICE & ICON BUILDER (PURE DOM, ZERO HTML STRINGS) */
+/* SVG WHEEL SLICE & ICON BUILDER */
 function createSvgElement(tagName, attributes) {
     const el = document.createElementNS('http://www.w3.org/2000/svg', tagName);
     Object.entries(attributes).forEach(([key, value]) => {
@@ -669,12 +633,19 @@ function stopWheelCountdownTimer() {
 }
 
 export function openIdiomQuestWheelScreen() {
-    if (wheelExternalHooks && typeof wheelExternalHooks.prepareOpen === 'function') {
-        wheelExternalHooks.prepareOpen();
+    if (typeof wheelCallbacks.onBeforeOpenWheel === 'function') {
+        wheelCallbacks.onBeforeOpenWheel();
     }
 
+    const bgImg = document.getElementById('idiomQuestBgImg');
     const wheelLayer = document.getElementById('idiomQuestWheelLayer');
     const resultPill = document.getElementById('idiomQuestWheelResultPill');
+    const homeCoinEl = document.getElementById('idiomQuestCoinCount');
+    const wheelCoinEl = document.getElementById('idiomQuestWheelCoinCount');
+
+    if (homeCoinEl && wheelCoinEl) {
+        wheelCoinEl.textContent = homeCoinEl.textContent;
+    }
 
     syncWheelDailyReset();
     if (resultPill && !wheelRuntime.isSpinning) {
@@ -682,6 +653,9 @@ export function openIdiomQuestWheelScreen() {
     }
     updateWheelUiControls();
 
+    if (bgImg) {
+        bgImg.classList.add('is-active');
+    }
     if (wheelLayer) {
         wheelLayer.classList.add('is-active');
         wheelLayer.setAttribute('aria-hidden', 'false');
@@ -690,17 +664,11 @@ export function openIdiomQuestWheelScreen() {
 }
 
 export function closeIdiomQuestWheelScreen() {
-    if (wheelRuntime.isSpinning) return;
-
     stopWheelCountdownTimer();
     const wheelLayer = document.getElementById('idiomQuestWheelLayer');
     if (wheelLayer) {
         wheelLayer.classList.remove('is-active');
         wheelLayer.setAttribute('aria-hidden', 'true');
-    }
-
-    if (wheelExternalHooks && typeof wheelExternalHooks.onClose === 'function') {
-        wheelExternalHooks.onClose();
     }
 }
 
@@ -736,10 +704,12 @@ export function resetIdiomQuestWheelState() {
     updateWheelUiControls();
 }
 
-export async function initIdiomQuestWheel(hooks = null) {
-    wheelExternalHooks = hooks;
-
-    await mountWheelTemplateFromHtml();
+export function initIdiomQuestWheel(callbacks = {}) {
+    wheelCallbacks = {
+        onBeforeOpenWheel: callbacks.onBeforeOpenWheel || null,
+        onCloseWheel: callbacks.onCloseWheel || null,
+        onGrantPrize: callbacks.onGrantPrize || null
+    };
 
     renderWheelSlicesAndPrizes();
     syncWheelDailyReset();
@@ -754,7 +724,13 @@ export async function initIdiomQuestWheel(hooks = null) {
     }
 
     if (closeBtn) {
-        closeBtn.addEventListener('click', closeIdiomQuestWheelScreen);
+        closeBtn.addEventListener('click', () => {
+            if (wheelRuntime.isSpinning) return;
+            closeIdiomQuestWheelScreen();
+            if (typeof wheelCallbacks.onCloseWheel === 'function') {
+                wheelCallbacks.onCloseWheel();
+            }
+        });
     }
 
     if (spinBtn) {
