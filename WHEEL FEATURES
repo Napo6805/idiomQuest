@@ -1,19 +1,4 @@
-Here is the complete breakdown in simple English of how your Spin-to-Win wheel will look, where it sits, and how it works from start to finish.
 
-### 1. The Wheel Table (Rewards, Space & Win Chances)
-
-The wheel has 8 equal slices. Visually, every slice looks exactly the same size (12.5% of the circle), while behind the scenes, the game uses these exact probabilities to decide where the pointer lands.
-
-| Slice # | Reward | Visual Space | Win Chance |
-|---|---|---|---|
-| 1 | 50 Coins | 12.5% | 20% |
-| 2 | 1 Hint | 12.5% | 12% |
-| 3 | 10 Coins | 12.5% | 25% |
-| 4 | Free Spin | 12.5% | 10% |
-| 5 | 100 Coins | 12.5% | 10% |
-| 6 | No Reward | 12.5% | 13% |
-| 7 | 1 Reveal | 12.5% | 8% |
-| 8 | 150 Coins + 1 Reveal | 12.5% | 2% |
 
 ### 2. Where the Wheel Lives (UI & Screen Layout)
 
