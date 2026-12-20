@@ -207,12 +207,6 @@
             z-index: 2;
         }
 
-        .idiomquest-top-right-actions {
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-        }
-
         /* COIN COUNTER */
         .idiomquest-coin-pill {
             position: relative;
@@ -309,24 +303,52 @@
             filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.7));
         }
 
-        /* PRIZE WHEEL ENTRY BUTTON */
+        /* HOME SCREEN ONLY: GLOSSY BLUE-AND-WHITE MINI WHEEL CARD (BOTTOM-RIGHT CORNER) */
         .idiomquest-wheel-launch-btn {
-            position: relative;
-            width: clamp(44px, 5.8vw, 62px);
-            height: clamp(44px, 5.8vw, 62px);
-            border-radius: 50%;
-            border: 2px solid #fff3b8;
-            background: radial-gradient(circle at 35% 25%, #ffe680 0%, #ffb71b 65%, #d97a00 100%);
+            position: absolute;
+            right: max(18px, calc(env(safe-area-inset-right) + 16px));
+            bottom: max(18px, calc(env(safe-area-inset-bottom) + 16px));
+            width: clamp(58px, 7.6vw, 74px);
+            height: clamp(58px, 7.6vw, 74px);
+            border-radius: 20px;
+            border: 2px solid #78c9f5;
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(212, 237, 255, 0.88));
             display: inline-flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
+            gap: 2px;
+            padding: 5px;
             box-shadow:
-                0 5px 13px rgba(130, 76, 8, 0.28),
-                0 0 8px rgba(255, 214, 90, 0.65),
-                inset 0 2px 5px rgba(255, 255, 255, 0.9);
+                0 7px 16px rgba(14, 75, 132, 0.24),
+                0 0 10px rgba(114, 202, 250, 0.55),
+                inset 0 2px 5px rgba(255, 255, 255, 0.98),
+                inset 0 -3px 6px rgba(75, 151, 214, 0.24);
             cursor: pointer;
-            transition: transform 0.12s ease;
-            overflow: hidden;
+            transition: transform 0.12s ease, box-shadow 0.15s ease;
+            z-index: 4;
+            overflow: visible;
+        }
+
+        .idiomquest-wheel-launch-btn::before {
+            content: "";
+            position: absolute;
+            inset: 3px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.86);
+            pointer-events: none;
+        }
+
+        .idiomquest-wheel-launch-btn::after {
+            content: "";
+            position: absolute;
+            top: 3px;
+            left: 10%;
+            width: 80%;
+            height: 40%;
+            border-radius: 50%;
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0));
+            pointer-events: none;
         }
 
         .idiomquest-wheel-launch-btn:active {
@@ -334,32 +356,47 @@
         }
 
         .idiomquest-wheel-launch-btn img {
-            width: 82%;
-            height: 82%;
+            position: relative;
+            z-index: 1;
+            width: 72%;
+            height: 72%;
             object-fit: contain;
             display: block;
+            filter: drop-shadow(0 2px 4px rgba(10, 58, 112, 0.28));
+            pointer-events: none;
+        }
+
+        .idiomquest-wheel-launch-label {
+            position: relative;
+            z-index: 1;
+            color: #0750a0;
+            font-size: 0.62rem;
+            font-weight: 900;
+            letter-spacing: 0.05em;
+            line-height: 1;
+            text-shadow: 0 1px 1px rgba(255, 255, 255, 0.9);
             pointer-events: none;
         }
 
         .idiomquest-wheel-spin-badge {
             position: absolute;
-            top: -3px;
-            right: -3px;
-            min-width: 19px;
-            height: 19px;
+            top: -6px;
+            right: -6px;
+            min-width: 21px;
+            height: 21px;
             padding: 0 5px;
             border-radius: 999px;
-            background: linear-gradient(180deg, #ff5252 0%, #c62828 100%);
-            border: 1.5px solid #ffffff;
+            background: linear-gradient(160deg, #58c4ff 0%, #168bea 35%, #0646a5 100%);
+            border: 2px solid #ffffff;
             color: #ffffff;
-            font-size: 0.68rem;
+            font-size: 0.7rem;
             font-weight: 900;
             line-height: 1;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
-            z-index: 2;
+            box-shadow: 0 3px 6px rgba(10, 52, 102, 0.32);
+            z-index: 3;
         }
 
         .idiomquest-wheel-spin-badge.is-hidden {
@@ -486,7 +523,7 @@
         }
 
         /* =====================================================================
-           PRIZE WHEEL SCREEN (HYBRID WEIGHTED RANDOM + ROTATIONAL PHYSICS)
+           PRIZE WHEEL SCREEN (FULL-SCREEN SPIN-TO-WIN OVERLAY)
            ===================================================================== */
         .idiomquest-wheel-layer {
             position: absolute;
@@ -497,7 +534,7 @@
             flex-direction: column;
             align-items: center;
             justify-content: space-between;
-            padding: max(16px, calc(env(safe-area-inset-top) + 10px)) 16px max(18px, calc(env(safe-area-inset-bottom) + 12px));
+            padding: max(18px, calc(env(safe-area-inset-top) + 12px)) 20px max(22px, calc(env(safe-area-inset-bottom) + 14px));
             opacity: 0;
             pointer-events: none;
             transition: opacity 0.35s ease-in-out;
@@ -580,7 +617,6 @@
             inset: 0;
             width: 100%;
             height: 100%;
-            /* 45-degree top-centered wedge: tan(22.5deg) = 0.41421356 -> 50% +/- 20.7107% */
             clip-path: polygon(50% 50%, 29.2893% 0%, 70.7107% 0%);
             -webkit-clip-path: polygon(50% 50%, 29.2893% 0%, 70.7107% 0%);
             transform-origin: 50% 50%;
@@ -590,7 +626,6 @@
             justify-content: flex-start;
         }
 
-        /* Subtle radial divider edge highlight on each wedge */
         .idiomquest-wheel-wedge::before {
             content: "";
             position: absolute;
@@ -673,7 +708,7 @@
             pointer-events: none;
         }
 
-        /* Wheel Result Banner & Spin Controls */
+        /* Wheel Result Banner & Main Action Button Underneath */
         .idiomquest-wheel-footer {
             width: 100%;
             max-width: 390px;
@@ -700,7 +735,7 @@
             justify-content: center;
             gap: 8px;
             color: #0750a0;
-            font-size: clamp(0.9rem, 2.5vw, 1.06rem);
+            font-size: clamp(0.88rem, 2.4vw, 1.04rem);
             font-weight: 900;
             text-align: center;
             transition: transform 0.2s ease, border-color 0.2s ease;
@@ -717,25 +752,27 @@
 
         .idiomquest-wheel-spin-btn {
             position: relative;
-            width: min(76%, 300px);
-            height: clamp(54px, 7.2vw, 68px);
+            width: min(86%, 340px);
+            min-height: clamp(56px, 7.6vw, 72px);
+            padding: 8px 18px;
             border-radius: 999px;
-            border: 2.5px solid #fff3b8;
-            background: linear-gradient(160deg, #ffe066 0%, #ffaa00 45%, #e07600 100%);
+            border: 2px solid #9ce2ff;
+            background: linear-gradient(160deg, #58c4ff 0%, #168bea 22%, #0870d4 55%, #0646a5 100%);
             color: #ffffff;
             font-family: inherit;
-            font-size: clamp(1.25rem, 3.4vw, 1.65rem);
+            font-size: clamp(1.05rem, 3vw, 1.38rem);
             font-weight: 900;
-            letter-spacing: 0.06em;
+            letter-spacing: 0.04em;
             display: inline-flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 8px;
+            gap: 2px;
             box-shadow:
-                0 7px 16px rgba(122, 62, 0, 0.34),
-                0 0 10px rgba(255, 214, 90, 0.72),
-                inset 0 3px 5px rgba(255, 255, 255, 0.82),
-                inset 0 -4px 8px rgba(135, 62, 0, 0.35);
+                0 7px 15px rgba(11, 66, 125, 0.28),
+                0 0 8px rgba(105, 210, 255, 0.75),
+                inset 0 3px 5px rgba(255, 255, 255, 0.72),
+                inset 0 -5px 8px rgba(0, 34, 105, 0.30);
             cursor: pointer;
             transition: transform 0.12s ease, filter 0.15s ease, opacity 0.15s ease;
             overflow: hidden;
@@ -746,24 +783,53 @@
             position: absolute;
             inset: 4px;
             border-radius: 999px;
-            border: 1px solid rgba(255, 255, 255, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.42);
             pointer-events: none;
         }
 
-        .idiomquest-wheel-spin-btn span {
-            position: relative;
-            z-index: 1;
-            -webkit-text-stroke: 1.4px rgba(120, 56, 0, 0.72);
-            paint-order: stroke fill;
-            text-shadow: 0 2px 3px rgba(92, 42, 0, 0.35);
+        .idiomquest-wheel-spin-btn::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 12%;
+            width: 76%;
+            height: 45%;
+            border-radius: 50%;
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0));
+            pointer-events: none;
         }
 
-        .idiomquest-wheel-spin-btn img {
+        .idiomquest-wheel-spin-btn-main {
             position: relative;
             z-index: 1;
-            width: 24px;
-            height: 24px;
-            object-fit: contain;
+            line-height: 1.1;
+            text-shadow: 0 2px 3px rgba(0, 35, 90, 0.24);
+        }
+
+        .idiomquest-wheel-spin-btn-sub {
+            position: relative;
+            z-index: 1;
+            font-size: clamp(0.72rem, 2vw, 0.86rem);
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            line-height: 1.1;
+            opacity: 0.95;
+            text-shadow: 0 1px 2px rgba(0, 35, 90, 0.24);
+        }
+
+        .idiomquest-wheel-spin-btn-sub.is-hidden {
+            display: none;
+        }
+
+        /* Ad state accent (green-blue glossy pill while ad spins remain) */
+        .idiomquest-wheel-spin-btn.is-ad-mode {
+            border-color: #b7f7c2;
+            background: linear-gradient(160deg, #5ce675 0%, #1db948 32%, #118c34 68%, #0a6323 100%);
+            box-shadow:
+                0 7px 15px rgba(10, 84, 34, 0.28),
+                0 0 8px rgba(98, 232, 128, 0.72),
+                inset 0 3px 5px rgba(255, 255, 255, 0.72),
+                inset 0 -5px 8px rgba(4, 54, 18, 0.32);
         }
 
         .idiomquest-wheel-spin-btn:active:not(:disabled) {
@@ -771,10 +837,15 @@
             filter: brightness(0.97);
         }
 
+        /* Locked state until local midnight */
         .idiomquest-wheel-spin-btn:disabled {
-            opacity: 0.62;
+            border-color: rgba(154, 198, 232, 0.88);
+            background: linear-gradient(160deg, rgba(164, 196, 224, 0.92), rgba(128, 166, 202, 0.92));
+            box-shadow:
+                0 4px 10px rgba(14, 75, 132, 0.14),
+                inset 0 1px 3px rgba(255, 255, 255, 0.65);
             cursor: not-allowed;
-            filter: grayscale(0.25);
+            opacity: 0.92;
         }
 
         /* PROGRESS SCREEN */
@@ -3433,18 +3504,11 @@
                     <span class="idiomquest-coin-value" id="idiomQuestCoinCount">1200</span>
                 </div>
 
-                <div class="idiomquest-top-right-actions">
-                    <button type="button" class="idiomquest-wheel-launch-btn" id="idiomQuestWheelBtn" aria-label="Prize Wheel">
-                        <img src="./assets/wheel.webp" alt="" aria-hidden="true" onerror="if(!this.dataset.f){this.dataset.f='1';this.src='prj/assets/wheel.webp';}">
-                        <span class="idiomquest-wheel-spin-badge" id="idiomQuestWheelSpinBadge">1</span>
-                    </button>
-
-                    <button type="button" class="idiomquest-settings-btn" id="idiomQuestSettingsBtn" aria-label="Settings">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58ZM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6Z"/>
-                        </svg>
-                    </button>
-                </div>
+                <button type="button" class="idiomquest-settings-btn" id="idiomQuestSettingsBtn" aria-label="Settings">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58ZM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6Z"/>
+                    </svg>
+                </button>
             </div>
 
             <div class="idiomquest-title-stack idiomquest-home-title" id="idiomQuestHomeTitle">
@@ -3480,9 +3544,16 @@
                     </svg>
                 </button>
             </div>
+
+            <!-- HOME SCREEN ONLY: GLOSSY BLUE-AND-WHITE MINI WHEEL CARD AT VERY BOTTOM-RIGHT CORNER -->
+            <button type="button" class="idiomquest-wheel-launch-btn" id="idiomQuestWheelBtn" aria-label="Spin to Win">
+                <img src="./assets/wheel.webp" alt="" aria-hidden="true" onerror="if(!this.dataset.f){this.dataset.f='1';this.src='prj/assets/wheel.webp';}">
+                <span class="idiomquest-wheel-launch-label">SPIN</span>
+                <span class="idiomquest-wheel-spin-badge" id="idiomQuestWheelSpinBadge">3</span>
+            </button>
         </div>
 
-        <!-- PRIZE WHEEL SCREEN -->
+        <!-- FULL-SCREEN SPIN-TO-WIN WHEEL OVERLAY -->
         <div class="idiomquest-wheel-layer" id="idiomQuestWheelLayer" role="dialog" aria-modal="true" aria-labelledby="idiomQuestWheelHeading">
             <div class="idiomquest-wheel-top-row">
                 <div class="idiomquest-coin-pill" id="idiomQuestWheelCoinPill" aria-label="Coins">
@@ -3490,7 +3561,7 @@
                     <span class="idiomquest-coin-value" id="idiomQuestWheelCoinCount">1200</span>
                 </div>
 
-                <button type="button" class="idiomquest-close-btn" id="idiomQuestCloseWheelBtn" aria-label="Close Prize Wheel">
+                <button type="button" class="idiomquest-close-btn" id="idiomQuestCloseWheelBtn" aria-label="Close Spin Wheel">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                         <line x1="6" y1="6" x2="18" y2="18"/>
                         <line x1="18" y1="6" x2="6" y2="18"/>
@@ -3499,7 +3570,7 @@
             </div>
 
             <div class="idiomquest-wheel-header-block">
-                <div class="idiomquest-wheel-heading" id="idiomQuestWheelHeading">LUCKY SPIN</div>
+                <div class="idiomquest-wheel-heading" id="idiomQuestWheelHeading">SPIN TO WIN</div>
             </div>
 
             <div class="idiomquest-wheel-stage" id="idiomQuestWheelStage">
@@ -3511,7 +3582,7 @@
                 <!-- Layers 3, 4 & 5: Fixed golden wheel frame, central star & fixed top red pointer -->
                 <img
                     src="./assets/wheel.webp"
-                    alt="Prize Wheel Frame"
+                    alt="Spin to Win Wheel"
                     class="idiomquest-wheel-frame-overlay"
                     id="idiomQuestWheelFrameImg"
                     onerror="if(!this.dataset.f){this.dataset.f='1';this.src='prj/assets/wheel.webp';}"
@@ -3520,11 +3591,12 @@
 
             <div class="idiomquest-wheel-footer">
                 <div class="idiomquest-wheel-result-pill" id="idiomQuestWheelResultPill" aria-live="polite">
-                    Tap SPIN to try your luck!
+                    Tap SPIN (FREE) to try your luck!
                 </div>
 
                 <button type="button" class="idiomquest-wheel-spin-btn" id="idiomQuestWheelSpinBtn">
-                    <span id="idiomQuestWheelSpinBtnLabel">SPIN</span>
+                    <span class="idiomquest-wheel-spin-btn-main" id="idiomQuestWheelSpinBtnMain">SPIN (FREE)</span>
+                    <span class="idiomquest-wheel-spin-btn-sub is-hidden" id="idiomQuestWheelSpinBtnSub"></span>
                 </button>
             </div>
         </div>
