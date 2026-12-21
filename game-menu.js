@@ -1413,33 +1413,28 @@ function renderCompleteStars(starsValue, starsRowEl) {
         const diff = clamped - index;
         const fillPercent = diff >= 1 ? 100 : (diff >= 0.5 ? 50 : 0);
         const clipId = `idiomQuestStarClip_${index}_${fillPercent}`;
-        const isLit = fillPercent > 0;
 
         return `
-            <span class="idiomquest-complete-star${isLit ? ' is-lit' : ' is-empty'}" style="--star-delay: ${index * 0.12}s;" aria-hidden="true">
-                <svg viewBox="0 0 72 72">
+            <span class="idiomquest-complete-star" aria-hidden="true">
+                <svg viewBox="0 0 64 64">
                     <defs>
                         <clipPath id="${clipId}">
-                            <rect x="0" y="0" width="${(72 * fillPercent) / 100}" height="72"/>
+                            <rect x="0" y="0" width="${(64 * fillPercent) / 100}" height="64"/>
                         </clipPath>
-                        <linearGradient id="idiomQuestStarGold3D" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="#fff8ad"/>
-                            <stop offset="32%" stop-color="#ffd22e"/>
-                            <stop offset="76%" stop-color="#f29800"/>
-                            <stop offset="100%" stop-color="#c96800"/>
-                        </linearGradient>
-                        <linearGradient id="idiomQuestStarEmpty3D" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="#e5edf5"/>
-                            <stop offset="100%" stop-color="#b8c6d6"/>
-                        </linearGradient>
                     </defs>
-                    <path d="M36 6.5c2.6 0 5 1.4 6.2 3.7l6.4 12.6 14 2.1c2.8.4 5.1 2.4 6 5.1.9 2.7.1 5.7-1.9 7.7L54.1 51.8l2.4 13.9c.5 2.8-.7 5.6-3.1 7.2-2.4 1.6-5.5 1.7-8 .3L36 66.7l-9.4 6.5c-2.5 1.4-5.6 1.3-8-.3-2.4-1.6-3.6-4.4-3.1-7.2l2.4-13.9L7.7 42.1c-2-2-2.8-5-1.9-7.7.9-2.7 3.2-4.7 6-5.1l14-2.1 6.4-12.6c1.2-2.3 3.6-3.7 6.2-3.7Z" fill="url(#idiomQuestStarEmpty3D)" stroke="#ffffff" stroke-width="4.6" stroke-linejoin="round"/>
+                    <path d="M32 4.5 40.7 22.1l19.4 2.8-14 13.7 3.3 19.3L32 48.8 14.6 57.9l3.3-19.3-14-13.7 19.4-2.8L32 4.5Z" fill="#cfd8e3" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
                     ${fillPercent > 0 ? `
                         <g clip-path="url(#${clipId})">
-                            <path d="M36 6.5c2.6 0 5 1.4 6.2 3.7l6.4 12.6 14 2.1c2.8.4 5.1 2.4 6 5.1.9 2.7.1 5.7-1.9 7.7L54.1 51.8l2.4 13.9c.5 2.8-.7 5.6-3.1 7.2-2.4 1.6-5.5 1.7-8 .3L36 66.7l-9.4 6.5c-2.5 1.4-5.6 1.3-8-.3-2.4-1.6-3.6-4.4-3.1-7.2l2.4-13.9L7.7 42.1c-2-2-2.8-5-1.9-7.7.9-2.7 3.2-4.7 6-5.1l14-2.1 6.4-12.6c1.2-2.3 3.6-3.7 6.2-3.7Z" fill="url(#idiomQuestStarGold3D)" stroke="#ffffff" stroke-width="4.6" stroke-linejoin="round"/>
-                            <ellipse cx="29" cy="21" rx="9" ry="4.5" transform="rotate(-24 29 21)" fill="#ffffff" opacity="0.62"/>
+                            <path d="M32 4.5 40.7 22.1l19.4 2.8-14 13.7 3.3 19.3L32 48.8 14.6 57.9l3.3-19.3-14-13.7 19.4-2.8L32 4.5Z" fill="url(#idiomQuestStarGold)" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
                         </g>
                     ` : ''}
+                    <defs>
+                        <linearGradient id="idiomQuestStarGold" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#fff089"/>
+                            <stop offset="55%" stop-color="#ffbe18"/>
+                            <stop offset="100%" stop-color="#df7e00"/>
+                        </linearGradient>
+                    </defs>
                 </svg>
             </span>
         `;
