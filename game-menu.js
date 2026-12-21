@@ -1529,6 +1529,10 @@ function handleDoubleCoinsClaim() {
     idiomQuestState.coins += idiomQuestLastCompletedInfo.earnedCoins;
     updateIdiomQuestCoins();
     saveIdiomQuestState();
+    const doubleBtn = document.getElementById('idiomQuestDoubleCoinsBtn');
+    if (doubleBtn) {
+        doubleBtn.style.animation = 'none';
+    }
     renderCompleteScreen();
 }
 
