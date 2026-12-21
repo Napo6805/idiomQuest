@@ -2768,7 +2768,12 @@
         }
 
         .idiomquest-double-coins-btn:active:not(:disabled) {
-            transform: rotate(-4deg) scale(0.93);
+            animation: none;
+            transform: rotate(-4deg) translateY(3px) scale(0.94);
+            box-shadow:
+                0 4px 8px rgba(112, 66, 0, 0.3),
+                0 1px 0 #b86800,
+                inset 0 2px 3px rgba(255, 255, 255, 0.75);
             filter: brightness(0.97);
         }
 
