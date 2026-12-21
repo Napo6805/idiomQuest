@@ -2721,51 +2721,57 @@
 
         .idiomquest-double-coins-btn {
             position: relative;
-            width: clamp(118px, 31vw, 146px);
-            aspect-ratio: 1.28 / 1;
-            padding: 0;
-            border: none;
-            background: transparent;
+            border-radius: 16px;
+            border: 2.5px solid #fff39c;
+            background: linear-gradient(170deg, #ffe76b 0%, #ffc81d 60%, #e49c00 100%);
+            padding: 7px 12px;
             display: inline-flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
+            gap: 4px;
+            transform: rotate(-4deg);
+            box-shadow:
+                0 6px 14px rgba(112, 66, 0, 0.28),
+                inset 0 2px 3px rgba(255, 255, 255, 0.8);
             cursor: pointer;
             transition: transform 0.12s ease, filter 0.12s ease;
             flex-shrink: 0;
-            filter: drop-shadow(0 6px 12px rgba(112, 66, 0, 0.28));
         }
 
         .idiomquest-double-coins-btn:active:not(:disabled) {
-            transform: scale(0.93);
-            filter: drop-shadow(0 4px 8px rgba(112, 66, 0, 0.25)) brightness(0.97);
+            transform: rotate(-4deg) scale(0.93);
+            filter: brightness(0.97);
         }
 
         .idiomquest-double-coins-btn:disabled {
-            opacity: 0.85;
+            opacity: 0.78;
             cursor: default;
         }
 
-        .idiomquest-double-coins-img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            display: block;
-            pointer-events: none;
+        .idiomquest-double-coins-top {
+            color: #084d9a;
+            font-size: clamp(0.72rem, 2vw, 0.84rem);
+            font-weight: 900;
+            line-height: 1.08;
+            text-align: center;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
         }
 
-        .idiomquest-double-coins-claim-label {
-            position: absolute;
-            left: 55%;
-            bottom: 13.5%;
-            transform: translateX(-50%) rotate(-10deg);
+        .idiomquest-double-coins-sub {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 999px;
+            padding: 2px 12px;
+            background: linear-gradient(180deg, #35b2ff 0%, #0968d8 100%);
+            border: 1.5px solid #ffffff;
             color: #ffffff;
-            font-size: clamp(0.68rem, 1.95vw, 0.84rem);
+            font-size: 0.7rem;
             font-weight: 900;
             letter-spacing: 0.04em;
-            line-height: 1;
-            text-shadow: 0 1px 3px rgba(6, 48, 118, 0.85);
-            pointer-events: none;
-            white-space: nowrap;
+            line-height: 1.1;
+            box-shadow: 0 2px 5px rgba(7, 56, 120, 0.3);
         }
 
         .idiomquest-complete-stats-row {
@@ -2839,35 +2845,13 @@
             width: clamp(50px, 13vw, 66px);
             height: clamp(50px, 13vw, 66px);
             flex-shrink: 0;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
             filter: drop-shadow(0 5px 10px rgba(122, 74, 0, 0.3));
         }
 
-        .idiomquest-complete-star-fill {
-            position: absolute;
-            inset: 8%;
-            width: 84%;
-            height: 84%;
-            pointer-events: none;
-            z-index: 1;
-            opacity: 0;
-            transition: opacity 0.2s ease;
-        }
-
-        .idiomquest-complete-star.is-earned .idiomquest-complete-star-fill {
-            opacity: 1;
-        }
-
-        .idiomquest-complete-star-img {
-            position: relative;
-            z-index: 2;
+        .idiomquest-complete-star svg {
             width: 100%;
             height: 100%;
-            object-fit: contain;
             display: block;
-            mix-blend-mode: screen;
         }
 
         .idiomquest-complete-category-wrap {
@@ -3367,8 +3351,8 @@
                     <span class="idiomquest-complete-earned-value" id="idiomQuestCompleteEarnedValue">+100</span>
 
                     <button type="button" class="idiomquest-double-coins-btn" id="idiomQuestDoubleCoinsBtn" aria-label="Watch ad to double your coins">
-                        <img src="./assets/double-coin.webp" alt="" class="idiomquest-double-coins-img" aria-hidden="true">
-                        <span class="idiomquest-double-coins-claim-label">Claim</span>
+                        <span class="idiomquest-double-coins-top">Watch Ad<br>to Double<br>Your Coins!</span>
+                        <span class="idiomquest-double-coins-sub">&#9654; Claim</span>
                     </button>
                 </div>
 
