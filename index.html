@@ -2628,6 +2628,24 @@
             filter: drop-shadow(0 2px 3px rgba(102, 65, 0, 0.28));
         }
 
+        @keyframes idiomquest-earned-coin-anim {
+            0%, 100% {
+                transform: translateY(0) scale(1) rotateY(0deg);
+            }
+            50% {
+                transform: translateY(-4px) scale(1.08) rotateY(14deg);
+            }
+        }
+
+        @keyframes idiomquest-double-card-anim {
+            0%, 100% {
+                transform: rotate(-4deg) scale(1);
+            }
+            50% {
+                transform: rotate(-2.5deg) scale(1.04);
+            }
+        }
+
         /* LEVEL COMPLETED SCREEN — MATCHING PHOTO 1 */
         .idiomquest-complete-layer {
             position: absolute;
