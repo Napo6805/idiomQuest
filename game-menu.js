@@ -1413,28 +1413,31 @@ function renderCompleteStars(starsValue, starsRowEl) {
         const diff = clamped - index;
         const fillPercent = diff >= 1 ? 100 : (diff >= 0.5 ? 50 : 0);
         const clipId = `idiomQuestStarClip_${index}_${fillPercent}`;
-        const gradId = `idiomQuestStarGold_${index}`;
-        const isEarned = fillPercent > 0;
-        const starAnimClass = isEarned ? ` is-earned is-star-${index + 1}` : ' is-empty';
+        const isLit = fillPercent > 0;
 
         return `
-            <span class="idiomquest-complete-star${starAnimClass}" aria-hidden="true">
-                <svg viewBox="0 0 64 64">
+            <span class="idiomquest-complete-star${isLit ? ' is-lit' : ' is-empty'}" style="--star-delay: ${index * 0.12}s;" aria-hidden="true">
+                <svg viewBox="0 0 72 72">
                     <defs>
                         <clipPath id="${clipId}">
-                            <rect x="0" y="0" width="${(64 * fillPercent) / 100}" height="64"/>
+                            <rect x="0" y="0" width="${(72 * fillPercent) / 100}" height="72"/>
                         </clipPath>
-                        <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="#fff7a8"/>
-                            <stop offset="48%" stop-color="#ffc819"/>
-                            <stop offset="100%" stop-color="#cf6800"/>
+                        <linearGradient id="idiomQuestStarGold3D" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#fff8ad"/>
+                            <stop offset="32%" stop-color="#ffd22e"/>
+                            <stop offset="76%" stop-color="#f29800"/>
+                            <stop offset="100%" stop-color="#c96800"/>
+                        </linearGradient>
+                        <linearGradient id="idiomQuestStarEmpty3D" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#e5edf5"/>
+                            <stop offset="100%" stop-color="#b8c6d6"/>
                         </linearGradient>
                     </defs>
-                    <path d="M32 5.5c2.5 0 4.8 1.3 6 3.5l5.4 10.6 11.7 1.8c2.6.4 4.8 2.1 5.7 4.6.8 2.5.1 5.2-1.8 7l-8.5 8.2 2 11.6c.4 2.6-.7 5.2-2.9 6.7-2.2 1.5-5 1.6-7.3.4L32 54.4l-10.3 5.5c-2.3 1.2-5.1 1.1-7.3-.4-2.2-1.5-3.3-4.1-2.9-6.7l2-11.6-8.5-8.2c-1.9-1.8-2.6-4.5-1.8-7 .9-2.5 3.1-4.2 5.7-4.6l11.7-1.8L26 9c1.2-2.2 3.5-3.5 6-3.5Z" fill="#d7e1ec" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round"/>
+                    <path d="M36 6.5c2.6 0 5 1.4 6.2 3.7l6.4 12.6 14 2.1c2.8.4 5.1 2.4 6 5.1.9 2.7.1 5.7-1.9 7.7L54.1 51.8l2.4 13.9c.5 2.8-.7 5.6-3.1 7.2-2.4 1.6-5.5 1.7-8 .3L36 66.7l-9.4 6.5c-2.5 1.4-5.6 1.3-8-.3-2.4-1.6-3.6-4.4-3.1-7.2l2.4-13.9L7.7 42.1c-2-2-2.8-5-1.9-7.7.9-2.7 3.2-4.7 6-5.1l14-2.1 6.4-12.6c1.2-2.3 3.6-3.7 6.2-3.7Z" fill="url(#idiomQuestStarEmpty3D)" stroke="#ffffff" stroke-width="4.6" stroke-linejoin="round"/>
                     ${fillPercent > 0 ? `
                         <g clip-path="url(#${clipId})">
-                            <path d="M32 5.5c2.5 0 4.8 1.3 6 3.5l5.4 10.6 11.7 1.8c2.6.4 4.8 2.1 5.7 4.6.8 2.5.1 5.2-1.8 7l-8.5 8.2 2 11.6c.4 2.6-.7 5.2-2.9 6.7-2.2 1.5-5 1.6-7.3.4L32 54.4l-10.3 5.5c-2.3 1.2-5.1 1.1-7.3-.4-2.2-1.5-3.3-4.1-2.9-6.7l2-11.6-8.5-8.2c-1.9-1.8-2.6-4.5-1.8-7 .9-2.5 3.1-4.2 5.7-4.6l11.7-1.8L26 9c1.2-2.2 3.5-3.5 6-3.5Z" fill="url(#${gradId})" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round"/>
-                            <ellipse cx="25" cy="18.5" rx="6.2" ry="3.2" transform="rotate(-24 25 18.5)" fill="rgba(255,255,255,0.68)"/>
+                            <path d="M36 6.5c2.6 0 5 1.4 6.2 3.7l6.4 12.6 14 2.1c2.8.4 5.1 2.4 6 5.1.9 2.7.1 5.7-1.9 7.7L54.1 51.8l2.4 13.9c.5 2.8-.7 5.6-3.1 7.2-2.4 1.6-5.5 1.7-8 .3L36 66.7l-9.4 6.5c-2.5 1.4-5.6 1.3-8-.3-2.4-1.6-3.6-4.4-3.1-7.2l2.4-13.9L7.7 42.1c-2-2-2.8-5-1.9-7.7.9-2.7 3.2-4.7 6-5.1l14-2.1 6.4-12.6c1.2-2.3 3.6-3.7 6.2-3.7Z" fill="url(#idiomQuestStarGold3D)" stroke="#ffffff" stroke-width="4.6" stroke-linejoin="round"/>
+                            <ellipse cx="29" cy="21" rx="9" ry="4.5" transform="rotate(-24 29 21)" fill="#ffffff" opacity="0.62"/>
                         </g>
                     ` : ''}
                 </svg>
