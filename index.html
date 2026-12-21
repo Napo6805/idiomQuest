@@ -2717,12 +2717,18 @@
         }
 
         .idiomquest-complete-coin-img {
-            width: clamp(50px, 13vw, 66px);
-            height: clamp(50px, 13vw, 66px);
+            width: clamp(64px, 17vw, 86px);
+            height: clamp(64px, 17vw, 86px);
             object-fit: contain;
             display: block;
-            filter: drop-shadow(0 4px 8px rgba(102, 65, 0, 0.3));
+            filter:
+                drop-shadow(0 6px 10px rgba(102, 65, 0, 0.42))
+                drop-shadow(0 0 8px rgba(255, 224, 102, 0.55))
+                contrast(1.12)
+                saturate(1.22);
             flex-shrink: 0;
+            transform-style: preserve-3d;
+            animation: idiomquest-earned-coin-anim 2.2s ease-in-out infinite;
         }
 
         .idiomquest-complete-earned-value {
