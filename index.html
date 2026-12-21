@@ -2745,22 +2745,26 @@
 
         .idiomquest-double-coins-btn {
             position: relative;
-            border-radius: 16px;
-            border: 2.5px solid #fff39c;
-            background: linear-gradient(170deg, #ffe76b 0%, #ffc81d 60%, #e49c00 100%);
-            padding: 7px 12px;
+            border-radius: 20px;
+            border: 3px solid #fff7b8;
+            background: linear-gradient(165deg, #fff08a 0%, #ffd026 42%, #f09e00 85%, #c77600 100%);
+            padding: 10px 15px;
             display: inline-flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 4px;
+            gap: 5px;
             transform: rotate(-4deg);
             box-shadow:
-                0 6px 14px rgba(112, 66, 0, 0.28),
-                inset 0 2px 3px rgba(255, 255, 255, 0.8);
+                0 9px 18px rgba(112, 66, 0, 0.36),
+                0 4px 0 #b86800,
+                0 0 12px rgba(255, 220, 80, 0.55),
+                inset 0 3px 4px rgba(255, 255, 255, 0.88),
+                inset 0 -3px 5px rgba(145, 76, 0, 0.35);
             cursor: pointer;
             transition: transform 0.12s ease, filter 0.12s ease;
             flex-shrink: 0;
+            animation: idiomquest-double-card-anim 2.4s ease-in-out infinite;
         }
 
         .idiomquest-double-coins-btn:active:not(:disabled) {
