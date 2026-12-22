@@ -143,12 +143,12 @@ function injectWheelStyles() {
         .idiomquest-wheel-mini-slices-svg {
             position: absolute;
             inset: 0;
+            z-index: 1;
             width: 100%;
             height: 100%;
             display: block;
             border-radius: 50%;
             pointer-events: none;
-            z-index: 1;
         }
 
         .idiomquest-wheel-layer {
@@ -217,6 +217,7 @@ function injectWheelStyles() {
             border-radius: 50%;
             will-change: transform;
             transition: transform 4.2s cubic-bezier(0.14, 0.88, 0.22, 1);
+            pointer-events: none;
         }
 
         .idiomquest-wheel-slices-svg {
@@ -365,7 +366,7 @@ function buildMiniWheelSlicesSvgMarkup() {
     const cx = size / 2;
     const cy = size / 2;
     const innerR = 46;
-    const outerR = 232;
+    const outerR = 266;
     const step = 360 / WHEEL_SLICES.length;
 
     const parts = WHEEL_SLICES.map((slice, index) => {
