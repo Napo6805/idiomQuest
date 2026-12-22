@@ -443,7 +443,6 @@ function createFreshIdiomQuestState() {
 let idiomQuestPreviousScreen = 'home';
 let idiomQuestLevelsList = [];
 let idiomQuestActiveLevelData = null;
-let idiomQuestLastCompletedInfo = null;
 let idiomQuestDailyCountdownIntervalId = null;
 
 /* GAMEPLAY STATE (STRICTLY DRIVEN BY level.json) */
@@ -621,7 +620,6 @@ function resetIdiomQuestAccountCompletely() {
     idiomQuestState.rewards = freshState.rewards;
 
     idiomQuestPreviousScreen = 'home';
-    idiomQuestLastCompletedInfo = null;
 
     idiomQuestCategories.forEach((category, idx) => {
         category.unlocked = idx === 0;
@@ -1034,20 +1032,6 @@ function executeRevealOnBox(gIdx, lIdx) {
     applyRevealedLetterToBox(gIdx, lIdx);
 }
 
-function getCategoryProgressCount(categoryId, levelId) {
-    const completedInCategory = idiomQuestLevelsList.filter((lvl) => {
-        const sameCategory = String(lvl.category || '').toLowerCase() === String(categoryId || '').toLowerCase();
-        return sameCategory && idiomQuestState.completedLevels.includes(Number(lvl.id));
-    }).length;
-
-    const currentLevelInCategory = idiomQuestLevelsList.filter((lvl) => {
-        const sameCategory = String(lvl.category || '').toLowerCase() === String(categoryId || '').toLowerCase();
-        return sameCategory && Number(lvl.id) <= Number(levelId);
-    }).length;
-
-    return Math.max(1, Math.min(25, Math.max(completedInCategory, currentLevelInCategory)));
-}
-
 function recordLevelCompletionForRewards(categoryId, isFirstTimeLevelWin, wonWithoutAssist) {
     syncCategoryRewardsForCategory(categoryId);
     const r = idiomQuestState.rewards;
@@ -1090,9 +1074,6 @@ function completeCurrentLevel() {
     const levelNum = Number(data.id) || 1;
     const earnedCoins = typeof data.rewardCoins === 'number' ? data.rewardCoins : 25;
     const categoryId = String(data.category || getCategoryIdForLevelId(levelNum));
-    const categoryMeta = idiomQuestCategories.find((c) => c.id === categoryId) || idiomQuestCategories[0];
-    const categoryTitle = data.categoryTitle || (categoryMeta ? categoryMeta.title : 'Animals');
-    const categoryImage = data.categoryImage || (categoryMeta ? categoryMeta.imageSrc : './assets/animals.webp') || './assets/animals.webp';
 
     const isFirstTimeLevelWin = !idiomQuestState.completedLevels.includes(levelNum);
     if (isFirstTimeLevelWin) {
@@ -1113,24 +1094,6 @@ function completeCurrentLevel() {
         : null;
     idiomQuestState.currentLevelId = nextLevelObj ? Number(nextLevelObj.id) : levelNum;
 
-    const completedCount = getCategoryProgressCount(categoryId, levelNum);
-
-    idiomQuestLastCompletedInfo = {
-        levelId: levelNum,
-        earnedCoins,
-        doubleClaimed: false,
-        categoryId,
-        categoryTitle,
-        categoryImage,
-        categoryCompleted: completedCount,
-        categoryTotal: 25,
-        hasNextLevel: Boolean(nextLevelObj),
-        nextLevelId: nextLevelObj ? Number(nextLevelObj.id) : null,
-        nextLevelCategoryId: nextLevelObj
-            ? String(nextLevelObj.category || getCategoryIdForLevelId(nextLevelObj.id))
-            : null
-    };
-
     updateIdiomQuestCoins();
     saveIdiomQuestState();
 
@@ -1139,7 +1102,16 @@ function completeCurrentLevel() {
     }
 
     gs.completeTimerId = setTimeout(() => {
-        openIdiomQuestCompleteScreen();
+        if (nextLevelObj) {
+            const nextCat = String(nextLevelObj.category || getCategoryIdForLevelId(nextLevelObj.id));
+            syncCategoryRewardsForCategory(nextCat);
+            idiomQuestActiveLevelData = nextLevelObj;
+            idiomQuestState.currentLevelId = Number(nextLevelObj.id);
+            saveIdiomQuestState();
+            openIdiomQuestGameplayScreen(idiomQuestPreviousScreen, true);
+        } else {
+            showIdiomQuestHomeScreen();
+        }
     }, 450);
 }
 
@@ -1363,111 +1335,6 @@ function renderActiveGameplayLevel() {
     }
 
     refreshGameplayBoxesUi();
-}
-
-/* LEVEL COMPLETED SCREEN RENDERING & ACTIONS */
-function renderCompleteScreen() {
-    const info = idiomQuestLastCompletedInfo || {
-        levelId: 1,
-        earnedCoins: 25,
-        doubleClaimed: false,
-        categoryId: 'animals',
-        categoryTitle: 'Animals',
-        categoryImage: './assets/animals.webp',
-        categoryCompleted: 1,
-        categoryTotal: 25,
-        hasNextLevel: true,
-        nextLevelId: 2,
-        nextLevelCategoryId: 'animals'
-    };
-
-    const titleEl = document.getElementById('idiomQuestCompleteLevelTitle');
-    const earnedEl = document.getElementById('idiomQuestCompleteEarnedValue');
-    const doubleBtn = document.getElementById('idiomQuestDoubleCoinsBtn');
-    const catNameEl = document.getElementById('idiomQuestCompleteCategoryName');
-    const barFillEl = document.getElementById('idiomQuestCompleteBarFill');
-    const barTextEl = document.getElementById('idiomQuestCompleteBarText');
-    const catImgEl = document.getElementById('idiomQuestCompleteCategoryImg');
-    const nextBtn = document.getElementById('idiomQuestNextLevelBtn');
-
-    if (titleEl) {
-        titleEl.textContent = `Level ${info.levelId}`;
-    }
-
-    const totalEarnedShown = info.doubleClaimed ? info.earnedCoins * 2 : info.earnedCoins;
-    if (earnedEl) {
-        earnedEl.textContent = String(totalEarnedShown);
-    }
-
-    if (doubleBtn) {
-        doubleBtn.disabled = Boolean(info.doubleClaimed);
-        doubleBtn.innerHTML = info.doubleClaimed
-            ? `
-                <span class="idiomquest-double-coins-top">
-                    <span class="idiomquest-double-coins-badge" aria-hidden="true">2x</span>
-                    <span>Doubled!</span>
-                </span>
-                <span class="idiomquest-double-coins-sub">Claimed</span>
-            `
-            : `
-                <span class="idiomquest-double-coins-top">
-                    <span class="idiomquest-double-coins-badge" aria-hidden="true">2x</span>
-                    <span>Double Your<br>Coins!</span>
-                </span>
-                <span class="idiomquest-double-coins-sub">Claim</span>
-            `;
-    }
-
-    if (catNameEl) {
-        catNameEl.textContent = info.categoryTitle;
-    }
-
-    const pct = Math.max(0, Math.min(100, Math.round((info.categoryCompleted / info.categoryTotal) * 100)));
-    if (barFillEl) {
-        barFillEl.style.width = `${pct}%`;
-    }
-    if (barTextEl) {
-        barTextEl.textContent = `${info.categoryCompleted}/${info.categoryTotal}`;
-    }
-
-    if (catImgEl && info.categoryImage) {
-        catImgEl.src = info.categoryImage;
-        catImgEl.alt = `${info.categoryTitle} Category`;
-    }
-
-    if (nextBtn) {
-        const spanEl = nextBtn.querySelector('span');
-        if (spanEl) {
-            spanEl.textContent = info.hasNextLevel ? 'Next Level' : 'Back to Home';
-        }
-    }
-}
-
-function handleDoubleCoinsClaim() {
-    if (!idiomQuestLastCompletedInfo || idiomQuestLastCompletedInfo.doubleClaimed) return;
-    idiomQuestLastCompletedInfo.doubleClaimed = true;
-    idiomQuestState.coins += idiomQuestLastCompletedInfo.earnedCoins;
-    updateIdiomQuestCoins();
-    saveIdiomQuestState();
-    renderCompleteScreen();
-}
-
-function handleNextLevelClick() {
-    const strictNextId = getStrictCurrentLevelId();
-    if (!idiomQuestState.completedLevels.includes(strictNextId)) {
-        const nextLevel = getLevelById(strictNextId);
-        if (nextLevel) {
-            const nextCat = String(nextLevel.category || getCategoryIdForLevelId(nextLevel.id));
-            syncCategoryRewardsForCategory(nextCat);
-
-            idiomQuestActiveLevelData = nextLevel;
-            idiomQuestState.currentLevelId = Number(nextLevel.id);
-            saveIdiomQuestState();
-            openIdiomQuestGameplayScreen(idiomQuestPreviousScreen, true);
-            return;
-        }
-    }
-    showIdiomQuestHomeScreen();
 }
 
 /* REWARDS SCREEN RENDERING & LOGIC */
@@ -2179,8 +2046,7 @@ function hideAllIdiomQuestLayers() {
         'idiomQuestProgressLayer',
         'idiomQuestRewardsLayer',
         'idiomQuestStoreLayer',
-        'idiomQuestGameplayLayer',
-        'idiomQuestCompleteLayer'
+        'idiomQuestGameplayLayer'
     ];
     layers.forEach((id) => {
         const el = document.getElementById(id);
@@ -2313,16 +2179,6 @@ function openIdiomQuestGameplayScreen(fromScreen, shouldReloadLevel = true) {
     if (gameplayLayer) gameplayLayer.classList.add('is-active');
 }
 
-function openIdiomQuestCompleteScreen() {
-    const completeLayer = document.getElementById('idiomQuestCompleteLayer');
-
-    updateIdiomQuestCoins();
-    renderCompleteScreen();
-
-    hideAllIdiomQuestLayers();
-    if (completeLayer) completeLayer.classList.add('is-active');
-}
-
 /* SEQUENCE CONTROLLER */
 function startIdiomQuestSequence() {
     const logoScreen = document.getElementById('idiomQuestLogoScreen');
@@ -2391,9 +2247,6 @@ function initIdiomQuestMenu() {
     const hintBtn = document.getElementById('idiomQuestHintBtn');
     const revealBtn = document.getElementById('idiomQuestRevealBtn');
     const revealCancelBtn = document.getElementById('idiomQuestRevealCancelBtn');
-    const completeHomeBtn = document.getElementById('idiomQuestCompleteHomeBtn');
-    const doubleCoinsBtn = document.getElementById('idiomQuestDoubleCoinsBtn');
-    const nextLevelBtn = document.getElementById('idiomQuestNextLevelBtn');
     const deleteModal = document.getElementById('idiomQuestDeleteModal');
     const deleteCloseBtn = document.getElementById('idiomQuestDeleteCloseBtn');
     const deleteNoBtn = document.getElementById('idiomQuestDeleteNoBtn');
@@ -2505,24 +2358,6 @@ function initIdiomQuestMenu() {
         });
     }
 
-    if (completeHomeBtn) {
-        completeHomeBtn.addEventListener('click', () => {
-            showIdiomQuestHomeScreen();
-        });
-    }
-
-    if (doubleCoinsBtn) {
-        doubleCoinsBtn.addEventListener('click', () => {
-            handleDoubleCoinsClaim();
-        });
-    }
-
-    if (nextLevelBtn) {
-        nextLevelBtn.addEventListener('click', () => {
-            handleNextLevelClick();
-        });
-    }
-
     if (deleteCloseBtn) {
         deleteCloseBtn.addEventListener('click', () => {
             closeIdiomQuestDeleteModal();
@@ -2595,4 +2430,4 @@ if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initIdiomQuestMenu);
 } else {
     initIdiomQuestMenu();
-    }
+}
