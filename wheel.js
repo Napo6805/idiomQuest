@@ -1,4 +1,4 @@
-Const STYLE_ID = 'idiomquest-wheel-styles';
+const STYLE_ID = 'idiomquest-wheel-styles';
 const TRIGGER_ID = 'idiomQuestWheelMiniBtn';
 const LAYER_ID = 'idiomQuestWheelLayer';
 const WHEEL_STORAGE_KEY = 'idiomquest_wheel_v1';
