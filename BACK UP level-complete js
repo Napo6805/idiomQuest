@@ -127,7 +127,7 @@ function injectLevelCompleteStyles() {
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: clamp(12px, 4vw, 22px);
+            gap: clamp(4px, 1.5vw, 10px);
             margin: 4px 0;
         }
 
@@ -181,7 +181,7 @@ function injectLevelCompleteStyles() {
             position: relative;
             width: 100%;
             height: clamp(22px, 5.2vw, 28px);
-            padding: 2px;
+            padding: 0;
             border-radius: 999px;
             border: 2px solid rgba(255, 255, 255, 0.96);
             background: rgba(235, 246, 255, 0.84);
@@ -192,7 +192,10 @@ function injectLevelCompleteStyles() {
         }
 
         .idiomquest-complete-progress-fill {
-            height: 100%;
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
             width: 0%;
             border-radius: 999px;
             background: linear-gradient(90deg, #1ea3ff 0%, #097ce8 55%, #4ac6ff 100%);
