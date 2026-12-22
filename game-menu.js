@@ -1,4 +1,5 @@
 import { showLevelComplete, hideLevelComplete } from './level-complete.js';
+import { initWheel, syncWheelVisibility, hideWheel, resetWheelState } from './wheel.js';
 
 const IDIOM_QUEST_STORAGE_KEY = 'idiomquest_save_v1';
 const IDIOM_QUEST_LEVELS_URL = './level.json';
@@ -604,6 +605,7 @@ function resetIdiomQuestAccountCompletely() {
     }
     stopDailyCountdownTimer();
     hideLevelComplete();
+    resetWheelState();
 
     try {
         localStorage.removeItem(IDIOM_QUEST_STORAGE_KEY);
@@ -698,6 +700,7 @@ function updateIdiomQuestCoins() {
     coinEls.forEach((coinEl) => {
         coinEl.textContent = String(idiomQuestState.coins);
     });
+    syncWheelVisibility();
 }
 
 /* SETTINGS UI SYNC */
@@ -2078,6 +2081,7 @@ function hideAllIdiomQuestLayers() {
     });
     stopDailyCountdownTimer();
     hideLevelComplete();
+    hideWheel();
 }
 
 function showIdiomQuestHomeScreen() {
@@ -2087,6 +2091,7 @@ function showIdiomQuestHomeScreen() {
     hideAllIdiomQuestLayers();
     if (bgImg) bgImg.classList.add('is-active');
     if (homeLayer) homeLayer.classList.add('is-active');
+    syncWheelVisibility();
 }
 
 function openIdiomQuestSettingsScreen(fromScreen) {
@@ -2254,6 +2259,26 @@ function initIdiomQuestMenu() {
     updateIdiomQuestCoins();
     syncIdiomQuestAudioUi();
     loadLevelsFromJson();
+
+    initWheel({
+        getState: () => idiomQuestState,
+        onReward: (slice) => {
+            if (!slice) return;
+            if (slice.type === 'coins') {
+                idiomQuestState.coins += slice.amount;
+            } else if (slice.type === 'hints') {
+                idiomQuestState.hints += slice.amount;
+            } else if (slice.type === 'reveals') {
+                idiomQuestState.reveals += slice.amount;
+            }
+            updateIdiomQuestCoins();
+            saveIdiomQuestState();
+        },
+        onWatchAd: async () => true,
+        onClose: () => {
+            showIdiomQuestHomeScreen();
+        }
+    });
 
     const playBtn = document.getElementById('idiomQuestPlayBtn');
     const settingsBtn = document.getElementById('idiomQuestSettingsBtn');
