@@ -377,7 +377,7 @@ function buildMiniWheelSlicesSvgMarkup() {
 
     return `
         <svg class="idiomquest-wheel-mini-slices-svg" viewBox="0 0 ${size} ${size}" aria-hidden="true">
-            <g transform="translate(${cx}, ${cy}) scale(0.84) translate(${-cx}, ${-cy})">
+            <g transform="translate(${cx}, ${cy + 5}) scale(0.76) translate(${-cx}, ${-cy})">
                 ${parts.join('')}
             </g>
         </svg>
