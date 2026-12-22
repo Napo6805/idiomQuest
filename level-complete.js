@@ -72,9 +72,10 @@ function injectLevelCompleteStyles() {
             align-items: center;
             justify-content: center;
             filter: drop-shadow(0 8px 18px rgba(10, 128, 232, 0.42));
+            will-change: transform;
             animation:
                 idiomquest-complete-pop 0.45s cubic-bezier(0.22, 1.25, 0.36, 1) forwards,
-                idiomquest-complete-bubble 3.4s ease-in-out 0.45s infinite;
+                idiomquest-complete-bubble 3.2s linear 0.45s infinite;
         }
 
         .idiomquest-complete-tick-img {
@@ -100,17 +101,32 @@ function injectLevelCompleteStyles() {
         }
 
         @keyframes idiomquest-complete-bubble {
-            0%, 100% {
+            0% {
                 transform: scale(1, 1);
             }
-            32% {
-                transform: scale(0.95, 0.94);
+            12.5% {
+                transform: scale(0.975, 0.972);
             }
-            68% {
-                transform: scale(1.06, 1.07);
+            25% {
+                transform: scale(0.95, 0.945);
             }
-            84% {
-                transform: scale(1.03, 1.02);
+            37.5% {
+                transform: scale(0.978, 0.976);
+            }
+            50% {
+                transform: scale(1.015, 1.018);
+            }
+            62.5% {
+                transform: scale(1.052, 1.058);
+            }
+            75% {
+                transform: scale(1.06, 1.065);
+            }
+            87.5% {
+                transform: scale(1.032, 1.035);
+            }
+            100% {
+                transform: scale(1, 1);
             }
         }
 
