@@ -1,4 +1,4 @@
-const STYLE_ID = 'idiomquest-wheel-styles';
+Const STYLE_ID = 'idiomquest-wheel-styles';
 const TRIGGER_ID = 'idiomQuestWheelMiniBtn';
 const LAYER_ID = 'idiomQuestWheelLayer';
 const WHEEL_STORAGE_KEY = 'idiomquest_wheel_v1';
@@ -131,8 +131,6 @@ function injectWheelStyles() {
         }
 
         .idiomquest-wheel-mini-img {
-            position: relative;
-            z-index: 2;
             width: 100%;
             height: 100%;
             object-fit: contain;
@@ -143,7 +141,6 @@ function injectWheelStyles() {
         .idiomquest-wheel-mini-slices-svg {
             position: absolute;
             inset: 0;
-            z-index: 1;
             width: 100%;
             height: 100%;
             display: block;
@@ -209,15 +206,12 @@ function injectWheelStyles() {
         }
 
         .idiomquest-wheel-rotor {
-            position: absolute;
-            inset: 0;
-            z-index: 1;
+            position: relative;
             width: 100%;
             height: 100%;
             border-radius: 50%;
             will-change: transform;
             transition: transform 4.2s cubic-bezier(0.14, 0.88, 0.22, 1);
-            pointer-events: none;
         }
 
         .idiomquest-wheel-slices-svg {
@@ -473,8 +467,8 @@ function buildWheelElements() {
                 <div class="idiomquest-wheel-stage">
                     <div class="idiomquest-wheel-rotor" id="idiomQuestWheelRotor">
                         ${buildWheelSlicesSvgMarkup()}
+                        <img src="./assets/wheel.webp" alt="Spin Wheel" class="idiomquest-wheel-frame-img">
                     </div>
-                    <img src="./assets/wheel.webp" alt="Spin Wheel" class="idiomquest-wheel-frame-img">
                 </div>
 
                 <div class="idiomquest-wheel-status" id="idiomQuestWheelStatus"></div>
