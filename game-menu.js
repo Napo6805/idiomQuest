@@ -603,6 +603,7 @@ function resetIdiomQuestAccountCompletely() {
         clearTimeout(idiomQuestGameplayState.completeTimerId);
     }
     stopDailyCountdownTimer();
+    hideLevelComplete();
 
     try {
         localStorage.removeItem(IDIOM_QUEST_STORAGE_KEY);
