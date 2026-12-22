@@ -80,6 +80,8 @@ function injectLevelCompleteStyles() {
             height: 100%;
             object-fit: contain;
             display: block;
+            will-change: transform;
+            animation: idiomquest-complete-bubble 2.4s cubic-bezier(0.37, 0, 0.63, 1) 0.45s infinite alternate;
         }
 
         @keyframes idiomquest-complete-pop {
@@ -87,9 +89,22 @@ function injectLevelCompleteStyles() {
                 transform: scale(0.5);
                 opacity: 0;
             }
+            70% {
+                transform: scale(1.14);
+                opacity: 1;
+            }
             100% {
                 transform: scale(1);
                 opacity: 1;
+            }
+        }
+
+        @keyframes idiomquest-complete-bubble {
+            0% {
+                transform: scale(0.95, 0.945);
+            }
+            100% {
+                transform: scale(1.06, 1.065);
             }
         }
 
@@ -132,7 +147,7 @@ function injectLevelCompleteStyles() {
         }
 
         .idiomquest-complete-coins-img {
-            width: clamp(86px, 24vw, 118px);
+            width: clamp(98.9px, 27.6vw, 135.7px);
             height: auto;
             object-fit: contain;
             display: block;
@@ -324,7 +339,7 @@ function injectLevelCompleteStyles() {
                 height: 92px;
             }
             .idiomquest-complete-coins-img {
-                width: 74px;
+                width: 85.1px;
             }
             .idiomquest-complete-next-btn {
                 margin-bottom: 24px;
