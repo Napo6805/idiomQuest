@@ -206,12 +206,14 @@ function injectWheelStyles() {
         }
 
         .idiomquest-wheel-rotor {
-            position: relative;
+            position: absolute;
+            inset: 0;
             width: 100%;
             height: 100%;
             border-radius: 50%;
             will-change: transform;
             transition: transform 4.2s cubic-bezier(0.14, 0.88, 0.22, 1);
+            z-index: 1;
         }
 
         .idiomquest-wheel-slices-svg {
@@ -467,8 +469,8 @@ function buildWheelElements() {
                 <div class="idiomquest-wheel-stage">
                     <div class="idiomquest-wheel-rotor" id="idiomQuestWheelRotor">
                         ${buildWheelSlicesSvgMarkup()}
-                        <img src="./assets/wheel.webp" alt="Spin Wheel" class="idiomquest-wheel-frame-img">
                     </div>
+                    <img src="./assets/wheel.webp" alt="Spin Wheel" class="idiomquest-wheel-frame-img">
                 </div>
 
                 <div class="idiomquest-wheel-status" id="idiomQuestWheelStatus"></div>
@@ -574,6 +576,13 @@ function stopWheelCountdownTimer() {
     }
 }
 
+function getSliceIndexUnderPointer(rotationDeg) {
+    const step = 360 / WHEEL_SLICES.length;
+    const normalizedRotation = ((rotationDeg % 360) + 360) % 360;
+    const pointerAngleInRotor = (360 - normalizedRotation) % 360;
+    return Math.round(pointerAngleInRotor / step) % WHEEL_SLICES.length;
+}
+
 function spinWheelToSlice(sliceIndex, isBonusFreeSpin) {
     const rotorEl = document.getElementById('idiomQuestWheelRotor');
     const statusEl = document.getElementById('idiomQuestWheelStatus');
@@ -593,7 +602,8 @@ function spinWheelToSlice(sliceIndex, isBonusFreeSpin) {
     rotorEl.style.transform = `rotate(${currentRotationDeg}deg)`;
 
     setTimeout(() => {
-        const slice = WHEEL_SLICES[sliceIndex];
+        const landedIndex = getSliceIndexUnderPointer(currentRotationDeg);
+        const slice = WHEEL_SLICES[landedIndex];
         isSpinning = false;
 
         if (slice.type === 'free-spin') {
