@@ -8,9 +8,9 @@ const WHEEL_SLICES = [
     { id: 'coins-50', label: '50', color: '#ffd91a', type: 'coins', amount: 50, icon: 'coin' },
     { id: 'reveal-1', label: '1', color: '#1b96f3', type: 'reveals', amount: 1, icon: 'reveals' },
     { id: 'coins-10', label: '10', color: '#7ee028', type: 'coins', amount: 10, icon: 'coin' },
-    { id: 'free-spin', label: 'Free Spin', color: '#9c4dff', type: 'free-spin', amount: 1, icon: 'refresh' },
+    { id: 'free-spin', label: 'Respin', color: '#9c4dff', type: 'free-spin', amount: 1, icon: 'refresh' },
     { id: 'coins-100', label: '100', color: '#00c4e8', type: 'coins', amount: 100, icon: 'coin' },
-    { id: 'no-reward', label: 'No Reward', color: '#ef3b3b', type: 'none', amount: 0, icon: 'cross' },
+    { id: 'no-reward', label: 'Oops', color: '#ef3b3b', type: 'none', amount: 0, icon: 'cross' },
     { id: 'hint-1', label: '1', color: '#9982ff', type: 'hints', amount: 1, icon: 'hint' },
     { id: 'coins-200', label: '200', color: '#12b8b0', type: 'coins', amount: 200, icon: 'coin' }
 ];
@@ -612,7 +612,7 @@ function spinWheelToSlice(sliceIndex, isBonusFreeSpin) {
         isSpinning = false;
 
         if (slice.type === 'free-spin') {
-            if (statusEl) statusEl.textContent = 'Bonus Free Spin! Spin again!';
+            if (statusEl) statusEl.textContent = 'Bonus Respin! Spin again!';
             refreshWheelButtonUi();
             const spinBtn = document.getElementById('idiomQuestWheelSpinBtn');
             if (spinBtn) {
@@ -624,7 +624,7 @@ function spinWheelToSlice(sliceIndex, isBonusFreeSpin) {
         }
 
         if (slice.type === 'none') {
-            if (statusEl) statusEl.textContent = 'No Reward this time.';
+            if (statusEl) statusEl.textContent = 'Oops! No reward this time.';
         } else if (slice.type === 'coins') {
             if (statusEl) statusEl.textContent = `You won ${slice.amount} coins!`;
         } else if (slice.type === 'hints') {
