@@ -131,6 +131,8 @@ function injectWheelStyles() {
         }
 
         .idiomquest-wheel-mini-img {
+            position: relative;
+            z-index: 2;
             width: 100%;
             height: 100%;
             object-fit: contain;
@@ -146,6 +148,7 @@ function injectWheelStyles() {
             display: block;
             border-radius: 50%;
             pointer-events: none;
+            z-index: 1;
         }
 
         .idiomquest-wheel-layer {
@@ -374,7 +377,9 @@ function buildMiniWheelSlicesSvgMarkup() {
 
     return `
         <svg class="idiomquest-wheel-mini-slices-svg" viewBox="0 0 ${size} ${size}" aria-hidden="true">
-            ${parts.join('')}
+            <g transform="translate(${cx}, ${cy}) scale(0.84) translate(${-cx}, ${-cy})">
+                ${parts.join('')}
+            </g>
         </svg>
     `;
 }
