@@ -130,25 +130,15 @@ function injectWheelStyles() {
             filter: drop-shadow(0 3px 8px rgba(8, 42, 88, 0.28));
         }
 
-        .idiomquest-wheel-mini-img {
+        /* Minimized replica of the full-screen wheel stage so the slices stay inside wheel.webp */
+        .idiomquest-wheel-mini-stage {
             position: relative;
-            z-index: 2;
             width: 100%;
             height: 100%;
-            object-fit: contain;
-            display: block;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             pointer-events: none;
-        }
-
-        .idiomquest-wheel-mini-slices-svg {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            display: block;
-            border-radius: 50%;
-            pointer-events: none;
-            z-index: 1;
         }
 
         .idiomquest-wheel-layer {
@@ -360,33 +350,7 @@ function renderSliceIconMarkup(slice, cx, cy) {
     `;
 }
 
-function buildMiniWheelSlicesSvgMarkup() {
-    const size = 600;
-    const cx = size / 2;
-    const cy = size / 2;
-    const innerR = 46;
-    const outerR = 266;
-    const step = 360 / WHEEL_SLICES.length;
-
-    const parts = WHEEL_SLICES.map((slice, index) => {
-        const startAngle = index * step - step / 2;
-        const endAngle = startAngle + step;
-        const pathD = createSlicePath(cx, cy, innerR, outerR, startAngle, endAngle);
-        return `<path d="${pathD}" fill="${slice.color}" stroke="#fff4b8" stroke-width="3.5" />`;
-    });
-
-    // Centered at (cx, cy + 16) with scale 0.67 so all 8 wedges sit inside the
-    // inner bulb ring without clipping the top red pointer or bottom rim.
-    return `
-        <svg class="idiomquest-wheel-mini-slices-svg" viewBox="0 0 ${size} ${size}" aria-hidden="true">
-            <g transform="translate(${cx}, ${cy + 16}) scale(0.67) translate(${-cx}, ${-cy})">
-                ${parts.join('')}
-            </g>
-        </svg>
-    `;
-}
-
-function buildWheelSlicesSvgMarkup() {
+function buildWheelSlicesSvgMarkup({ includeDetails = true } = {}) {
     const size = 600;
     const cx = size / 2;
     const cy = size / 2;
@@ -399,6 +363,10 @@ function buildWheelSlicesSvgMarkup() {
         const endAngle = startAngle + step;
         const midAngle = index * step;
         const pathD = createSlicePath(cx, cy, innerR, outerR, startAngle, endAngle);
+
+        if (!includeDetails) {
+            return `<path d="${pathD}" fill="${slice.color}" stroke="#fff4b8" stroke-width="3.5" />`;
+        }
 
         const iconPos = polarToCartesian(cx, cy, 182, midAngle);
         const labelPos = polarToCartesian(cx, cy, 122, midAngle);
@@ -443,8 +411,12 @@ function buildWheelElements() {
         miniBtn.className = 'idiomquest-wheel-mini-btn';
         miniBtn.setAttribute('aria-label', 'Open Spin Wheel');
         miniBtn.innerHTML = `
-            ${buildMiniWheelSlicesSvgMarkup()}
-            <img src="./assets/wheel.webp" alt="" class="idiomquest-wheel-mini-img" aria-hidden="true">
+            <div class="idiomquest-wheel-mini-stage">
+                <div class="idiomquest-wheel-rotor" data-wheel-rotor="mini">
+                    ${buildWheelSlicesSvgMarkup({ includeDetails: false })}
+                </div>
+                <img src="./assets/wheel.webp" alt="" class="idiomquest-wheel-frame-img" aria-hidden="true">
+            </div>
         `;
         miniBtn.addEventListener('click', () => {
             showWheel();
@@ -475,7 +447,7 @@ function buildWheelElements() {
             <div class="idiomquest-wheel-center">
                 <div class="idiomquest-wheel-stage">
                     <div class="idiomquest-wheel-rotor" id="idiomQuestWheelRotor">
-                        ${buildWheelSlicesSvgMarkup()}
+                        ${buildWheelSlicesSvgMarkup({ includeDetails: true })}
                     </div>
                     <img src="./assets/wheel.webp" alt="Spin Wheel" class="idiomquest-wheel-frame-img">
                 </div>
@@ -508,6 +480,10 @@ function buildWheelElements() {
             });
         }
     }
+}
+
+function getAllWheelRotors() {
+    return Array.from(document.querySelectorAll('#idiomQuestWheelRotor, [data-wheel-rotor="mini"]'));
 }
 
 function ensureWheelInitialized() {
@@ -591,9 +567,9 @@ function getSliceIndexUnderPointer(rotationDeg) {
 }
 
 function spinWheelToSlice(sliceIndex, isBonusFreeSpin) {
-    const rotorEl = document.getElementById('idiomQuestWheelRotor');
+    const rotors = getAllWheelRotors();
     const statusEl = document.getElementById('idiomQuestWheelStatus');
-    if (!rotorEl) return;
+    if (!rotors.length) return;
 
     isSpinning = true;
     refreshWheelButtonUi();
@@ -606,7 +582,9 @@ function spinWheelToSlice(sliceIndex, isBonusFreeSpin) {
     const fullSpins = 6 * 360;
 
     currentRotationDeg += fullSpins + deltaToTarget;
-    rotorEl.style.transform = `rotate(${currentRotationDeg}deg)`;
+    rotors.forEach((rotorEl) => {
+        rotorEl.style.transform = `rotate(${currentRotationDeg}deg)`;
+    });
 
     setTimeout(() => {
         const landedIndex = getSliceIndexUnderPointer(currentRotationDeg);
@@ -742,13 +720,12 @@ export function resetWheelState() {
     } catch (error) {
         console.error('idiomQuest wheel: Could not clear wheel state.', error);
     }
-    const rotorEl = document.getElementById('idiomQuestWheelRotor');
-    if (rotorEl) {
+    getAllWheelRotors().forEach((rotorEl) => {
         rotorEl.style.transition = 'none';
         rotorEl.style.transform = 'rotate(0deg)';
         void rotorEl.offsetWidth;
         rotorEl.style.transition = 'transform 4.2s cubic-bezier(0.14, 0.88, 0.22, 1)';
-    }
+    });
     const statusEl = document.getElementById('idiomQuestWheelStatus');
     if (statusEl) statusEl.textContent = '';
     refreshWheelButtonUi();
