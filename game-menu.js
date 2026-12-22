@@ -2056,6 +2056,7 @@ function hideAllIdiomQuestLayers() {
         if (el) el.classList.remove('is-active');
     });
     stopDailyCountdownTimer();
+    hideLevelComplete();
 }
 
 function showIdiomQuestHomeScreen() {
