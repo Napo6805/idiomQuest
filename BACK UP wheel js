@@ -8,9 +8,9 @@ const WHEEL_SLICES = [
     { id: 'coins-50', label: '50', color: '#ffd91a', type: 'coins', amount: 50, icon: 'coin' },
     { id: 'reveal-1', label: '1', color: '#1b96f3', type: 'reveals', amount: 1, icon: 'reveals' },
     { id: 'coins-10', label: '10', color: '#7ee028', type: 'coins', amount: 10, icon: 'coin' },
-    { id: 'free-spin', label: 'Free Spin', color: '#9c4dff', type: 'free-spin', amount: 1, icon: 'refresh' },
+    { id: 'free-spin', label: 'Respin', color: '#9c4dff', type: 'free-spin', amount: 1, icon: 'refresh' },
     { id: 'coins-100', label: '100', color: '#00c4e8', type: 'coins', amount: 100, icon: 'coin' },
-    { id: 'no-reward', label: 'No Reward', color: '#ef3b3b', type: 'none', amount: 0, icon: 'cross' },
+    { id: 'no-reward', label: 'Oops', color: '#ef3b3b', type: 'none', amount: 0, icon: 'cross' },
     { id: 'hint-1', label: '1', color: '#9982ff', type: 'hints', amount: 1, icon: 'hint' },
     { id: 'coins-200', label: '200', color: '#12b8b0', type: 'coins', amount: 200, icon: 'coin' }
 ];
@@ -131,11 +131,24 @@ function injectWheelStyles() {
         }
 
         .idiomquest-wheel-mini-img {
+            position: relative;
+            z-index: 2;
             width: 100%;
             height: 100%;
             object-fit: contain;
             display: block;
             pointer-events: none;
+        }
+
+        .idiomquest-wheel-mini-slices-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 1;
         }
 
         .idiomquest-wheel-layer {
@@ -196,12 +209,14 @@ function injectWheelStyles() {
         }
 
         .idiomquest-wheel-rotor {
-            position: relative;
+            position: absolute;
+            inset: 0;
             width: 100%;
             height: 100%;
             border-radius: 50%;
             will-change: transform;
             transition: transform 4.2s cubic-bezier(0.14, 0.88, 0.22, 1);
+            z-index: 1;
         }
 
         .idiomquest-wheel-slices-svg {
@@ -345,12 +360,36 @@ function renderSliceIconMarkup(slice, cx, cy) {
     `;
 }
 
+function buildMiniWheelSlicesSvgMarkup() {
+    const size = 600;
+    const cx = size / 2;
+    const cy = size / 2;
+    const innerR = 46;
+    const outerR = 266;
+    const step = 360 / WHEEL_SLICES.length;
+
+    const parts = WHEEL_SLICES.map((slice, index) => {
+        const startAngle = index * step - step / 2;
+        const endAngle = startAngle + step;
+        const pathD = createSlicePath(cx, cy, innerR, outerR, startAngle, endAngle);
+        return `<path d="${pathD}" fill="${slice.color}" stroke="#fff4b8" stroke-width="3.5" />`;
+    });
+
+    return `
+        <svg class="idiomquest-wheel-mini-slices-svg" viewBox="0 0 ${size} ${size}" aria-hidden="true">
+            <g transform="translate(${cx}, ${cy + 5}) scale(0.76) translate(${-cx}, ${-cy})">
+                ${parts.join('')}
+            </g>
+        </svg>
+    `;
+}
+
 function buildWheelSlicesSvgMarkup() {
     const size = 600;
     const cx = size / 2;
     const cy = size / 2;
-    const innerR = 54;
-    const outerR = 250;
+    const innerR = 46;
+    const outerR = 266;
     const step = 360 / WHEEL_SLICES.length;
 
     const parts = WHEEL_SLICES.map((slice, index) => {
@@ -359,8 +398,8 @@ function buildWheelSlicesSvgMarkup() {
         const midAngle = index * step;
         const pathD = createSlicePath(cx, cy, innerR, outerR, startAngle, endAngle);
 
-        const iconPos = polarToCartesian(cx, cy, 178, midAngle);
-        const labelPos = polarToCartesian(cx, cy, 124, midAngle);
+        const iconPos = polarToCartesian(cx, cy, 182, midAngle);
+        const labelPos = polarToCartesian(cx, cy, 122, midAngle);
         const labelFontSize = slice.label.length > 5 ? 21 : 27;
 
         return `
@@ -401,7 +440,10 @@ function buildWheelElements() {
         miniBtn.id = TRIGGER_ID;
         miniBtn.className = 'idiomquest-wheel-mini-btn';
         miniBtn.setAttribute('aria-label', 'Open Spin Wheel');
-        miniBtn.innerHTML = `<img src="./assets/wheel.webp" alt="" class="idiomquest-wheel-mini-img" aria-hidden="true">`;
+        miniBtn.innerHTML = `
+            ${buildMiniWheelSlicesSvgMarkup()}
+            <img src="./assets/wheel.webp" alt="" class="idiomquest-wheel-mini-img" aria-hidden="true">
+        `;
         miniBtn.addEventListener('click', () => {
             showWheel();
         });
@@ -432,8 +474,8 @@ function buildWheelElements() {
                 <div class="idiomquest-wheel-stage">
                     <div class="idiomquest-wheel-rotor" id="idiomQuestWheelRotor">
                         ${buildWheelSlicesSvgMarkup()}
-                        <img src="./assets/wheel.webp" alt="Spin Wheel" class="idiomquest-wheel-frame-img">
                     </div>
+                    <img src="./assets/wheel.webp" alt="Spin Wheel" class="idiomquest-wheel-frame-img">
                 </div>
 
                 <div class="idiomquest-wheel-status" id="idiomQuestWheelStatus"></div>
@@ -539,6 +581,13 @@ function stopWheelCountdownTimer() {
     }
 }
 
+function getSliceIndexUnderPointer(rotationDeg) {
+    const step = 360 / WHEEL_SLICES.length;
+    const normalizedRotation = ((rotationDeg % 360) + 360) % 360;
+    const pointerAngleInRotor = (360 - normalizedRotation) % 360;
+    return Math.round(pointerAngleInRotor / step) % WHEEL_SLICES.length;
+}
+
 function spinWheelToSlice(sliceIndex, isBonusFreeSpin) {
     const rotorEl = document.getElementById('idiomQuestWheelRotor');
     const statusEl = document.getElementById('idiomQuestWheelStatus');
@@ -558,11 +607,12 @@ function spinWheelToSlice(sliceIndex, isBonusFreeSpin) {
     rotorEl.style.transform = `rotate(${currentRotationDeg}deg)`;
 
     setTimeout(() => {
-        const slice = WHEEL_SLICES[sliceIndex];
+        const landedIndex = getSliceIndexUnderPointer(currentRotationDeg);
+        const slice = WHEEL_SLICES[landedIndex];
         isSpinning = false;
 
         if (slice.type === 'free-spin') {
-            if (statusEl) statusEl.textContent = 'Bonus Free Spin! Spin again!';
+            if (statusEl) statusEl.textContent = 'Bonus Respin! Spin again!';
             refreshWheelButtonUi();
             const spinBtn = document.getElementById('idiomQuestWheelSpinBtn');
             if (spinBtn) {
@@ -574,7 +624,7 @@ function spinWheelToSlice(sliceIndex, isBonusFreeSpin) {
         }
 
         if (slice.type === 'none') {
-            if (statusEl) statusEl.textContent = 'No Reward this time.';
+            if (statusEl) statusEl.textContent = 'Oops! No reward this time.';
         } else if (slice.type === 'coins') {
             if (statusEl) statusEl.textContent = `You won ${slice.amount} coins!`;
         } else if (slice.type === 'hints') {
