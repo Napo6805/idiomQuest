@@ -138,6 +138,16 @@ function injectWheelStyles() {
             pointer-events: none;
         }
 
+        .idiomquest-wheel-mini-slices-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
         .idiomquest-wheel-layer {
             position: absolute;
             inset: 0;
@@ -345,12 +355,34 @@ function renderSliceIconMarkup(slice, cx, cy) {
     `;
 }
 
+function buildMiniWheelSlicesSvgMarkup() {
+    const size = 600;
+    const cx = size / 2;
+    const cy = size / 2;
+    const innerR = 46;
+    const outerR = 266;
+    const step = 360 / WHEEL_SLICES.length;
+
+    const parts = WHEEL_SLICES.map((slice, index) => {
+        const startAngle = index * step - step / 2;
+        const endAngle = startAngle + step;
+        const pathD = createSlicePath(cx, cy, innerR, outerR, startAngle, endAngle);
+        return `<path d="${pathD}" fill="${slice.color}" stroke="#fff4b8" stroke-width="3.5" />`;
+    });
+
+    return `
+        <svg class="idiomquest-wheel-mini-slices-svg" viewBox="0 0 ${size} ${size}" aria-hidden="true">
+            ${parts.join('')}
+        </svg>
+    `;
+}
+
 function buildWheelSlicesSvgMarkup() {
     const size = 600;
     const cx = size / 2;
     const cy = size / 2;
-    const innerR = 54;
-    const outerR = 250;
+    const innerR = 46;
+    const outerR = 266;
     const step = 360 / WHEEL_SLICES.length;
 
     const parts = WHEEL_SLICES.map((slice, index) => {
@@ -359,8 +391,8 @@ function buildWheelSlicesSvgMarkup() {
         const midAngle = index * step;
         const pathD = createSlicePath(cx, cy, innerR, outerR, startAngle, endAngle);
 
-        const iconPos = polarToCartesian(cx, cy, 178, midAngle);
-        const labelPos = polarToCartesian(cx, cy, 124, midAngle);
+        const iconPos = polarToCartesian(cx, cy, 182, midAngle);
+        const labelPos = polarToCartesian(cx, cy, 122, midAngle);
         const labelFontSize = slice.label.length > 5 ? 21 : 27;
 
         return `
@@ -401,7 +433,10 @@ function buildWheelElements() {
         miniBtn.id = TRIGGER_ID;
         miniBtn.className = 'idiomquest-wheel-mini-btn';
         miniBtn.setAttribute('aria-label', 'Open Spin Wheel');
-        miniBtn.innerHTML = `<img src="./assets/wheel.webp" alt="" class="idiomquest-wheel-mini-img" aria-hidden="true">`;
+        miniBtn.innerHTML = `
+            ${buildMiniWheelSlicesSvgMarkup()}
+            <img src="./assets/wheel.webp" alt="" class="idiomquest-wheel-mini-img" aria-hidden="true">
+        `;
         miniBtn.addEventListener('click', () => {
             showWheel();
         });
