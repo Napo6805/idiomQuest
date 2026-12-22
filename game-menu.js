@@ -1,3 +1,5 @@
+import { showLevelComplete, hideLevelComplete } from './level-complete.js';
+
 const IDIOM_QUEST_STORAGE_KEY = 'idiomquest_save_v1';
 const IDIOM_QUEST_LEVELS_URL = './level.json';
 const IDIOM_QUEST_HINT_COST = 100;
