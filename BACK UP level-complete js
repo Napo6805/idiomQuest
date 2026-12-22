@@ -142,12 +142,12 @@ function injectLevelCompleteStyles() {
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: clamp(4px, 1.5vw, 10px);
+            gap: clamp(2px, 0.8vw, 6px);
             margin: 4px 0;
         }
 
         .idiomquest-complete-coins-img {
-            width: clamp(98.9px, 27.6vw, 135.7px);
+            width: clamp(112px, 31vw, 152px);
             height: auto;
             object-fit: contain;
             display: block;
@@ -339,7 +339,7 @@ function injectLevelCompleteStyles() {
                 height: 92px;
             }
             .idiomquest-complete-coins-img {
-                width: 85.1px;
+                width: 96px;
             }
             .idiomquest-complete-next-btn {
                 margin-bottom: 24px;
