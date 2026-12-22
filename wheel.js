@@ -375,9 +375,11 @@ function buildMiniWheelSlicesSvgMarkup() {
         return `<path d="${pathD}" fill="${slice.color}" stroke="#fff4b8" stroke-width="3.5" />`;
     });
 
+    // Centered at (cx, cy + 16) with scale 0.67 so all 8 wedges sit inside the
+    // inner bulb ring without clipping the top red pointer or bottom rim.
     return `
         <svg class="idiomquest-wheel-mini-slices-svg" viewBox="0 0 ${size} ${size}" aria-hidden="true">
-            <g transform="translate(${cx}, ${cy + 5}) scale(0.76) translate(${-cx}, ${-cy})">
+            <g transform="translate(${cx}, ${cy + 16}) scale(0.67) translate(${-cx}, ${-cy})">
                 ${parts.join('')}
             </g>
         </svg>
