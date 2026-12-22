@@ -1104,18 +1104,39 @@ function completeCurrentLevel() {
         clearTimeout(gs.completeTimerId);
     }
 
+    const catMeta = idiomQuestCategories.find((c) => c.id === categoryId.toLowerCase());
+    const startLvl = catMeta ? catMeta.startLevel : 1;
+    const endLvl = startLvl + 24;
+    const completedInCategory = idiomQuestState.completedLevels.filter(
+        (id) => id >= startLvl && id <= endLvl
+    ).length;
+
     gs.completeTimerId = setTimeout(() => {
-        if (nextLevelObj) {
-            const nextCat = String(nextLevelObj.category || getCategoryIdForLevelId(nextLevelObj.id));
-            syncCategoryRewardsForCategory(nextCat);
-            idiomQuestActiveLevelData = nextLevelObj;
-            idiomQuestState.currentLevelId = Number(nextLevelObj.id);
-            saveIdiomQuestState();
-            openIdiomQuestGameplayScreen(idiomQuestPreviousScreen, true);
-        } else {
-            showIdiomQuestHomeScreen();
-        }
-    }, 450);
+        showLevelComplete({
+            totalCoins: idiomQuestState.coins,
+            earnedCoins,
+            categoryCompleted: completedInCategory,
+            categoryTotal: 25,
+            categoryImage: (catMeta && catMeta.imageSrc) || `./assets/${categoryId}.webp`,
+            categoryTitle: catMeta ? catMeta.title : 'Category',
+            hasNextLevel: Boolean(nextLevelObj),
+            onNextLevel: () => {
+                if (nextLevelObj) {
+                    const nextCat = String(nextLevelObj.category || getCategoryIdForLevelId(nextLevelObj.id));
+                    syncCategoryRewardsForCategory(nextCat);
+                    idiomQuestActiveLevelData = nextLevelObj;
+                    idiomQuestState.currentLevelId = Number(nextLevelObj.id);
+                    saveIdiomQuestState();
+                    openIdiomQuestGameplayScreen(idiomQuestPreviousScreen, true);
+                } else {
+                    showIdiomQuestHomeScreen();
+                }
+            },
+            onHome: () => {
+                showIdiomQuestHomeScreen();
+            }
+        });
+    }, 350);
 }
 
 function validateCurrentWordGroupAgainstJson() {
