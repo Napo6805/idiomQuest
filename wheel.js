@@ -131,6 +131,8 @@ function injectWheelStyles() {
         }
 
         .idiomquest-wheel-mini-img {
+            position: relative;
+            z-index: 2;
             width: 100%;
             height: 100%;
             object-fit: contain;
@@ -146,6 +148,7 @@ function injectWheelStyles() {
             display: block;
             border-radius: 50%;
             pointer-events: none;
+            z-index: 1;
         }
 
         .idiomquest-wheel-layer {
@@ -206,7 +209,9 @@ function injectWheelStyles() {
         }
 
         .idiomquest-wheel-rotor {
-            position: relative;
+            position: absolute;
+            inset: 0;
+            z-index: 1;
             width: 100%;
             height: 100%;
             border-radius: 50%;
@@ -360,7 +365,7 @@ function buildMiniWheelSlicesSvgMarkup() {
     const cx = size / 2;
     const cy = size / 2;
     const innerR = 46;
-    const outerR = 266;
+    const outerR = 232;
     const step = 360 / WHEEL_SLICES.length;
 
     const parts = WHEEL_SLICES.map((slice, index) => {
@@ -467,8 +472,8 @@ function buildWheelElements() {
                 <div class="idiomquest-wheel-stage">
                     <div class="idiomquest-wheel-rotor" id="idiomQuestWheelRotor">
                         ${buildWheelSlicesSvgMarkup()}
-                        <img src="./assets/wheel.webp" alt="Spin Wheel" class="idiomquest-wheel-frame-img">
                     </div>
+                    <img src="./assets/wheel.webp" alt="Spin Wheel" class="idiomquest-wheel-frame-img">
                 </div>
 
                 <div class="idiomquest-wheel-status" id="idiomQuestWheelStatus"></div>
