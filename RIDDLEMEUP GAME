@@ -1,0 +1,139 @@
+RiddleMeUp
+
+Read it. Think it. Solve it.
+
+1. Game concept
+
+RiddleMeUp is a mobile puzzle game in which players are presented with clues describing an animal, object, person, place, food or something else.
+
+The player's task is to interpret the clues, figure out what is being described and submit the correct answer.
+
+Each level presents a new challenge, with difficulty gradually increasing as players progress.
+
+2. How the game is played
+
+1. The player opens a level.
+2. The game presents a series of clues describing something.
+3. The player reads the clues and tries to identify what is being described.
+4. The player uses the available letter tiles to construct the answer.
+5. Once the correct answer is submitted, the player completes the level and advances to the next one.
+
+Example gameplay
+
+LEVEL 08
+
+Easy
+
+WHAT AM I?
+
+Clues:
+
+1. I am round.
+2. I can float in the air.
+3. Someone can blow me up.
+4. I come in different colours.
+
+Enter your answer
+
+B
+
+A
+
+L
+
+L
+
+O
+
+O
+
+N
+
+Correct answer: BALLOON
+
+Illustrative gameplay example.
+
+3. Hint system
+
+The game includes a hint system to assist players who struggle to solve a level.
+
+Players can use hints to:
+
+- Reveal an additional clue.
+- Reveal the first letter of the answer.
+- Remove incorrect letters.
+- Reveal a missing letter.
+- Reveal the complete answer.
+
+Hints can be obtained using coins earned during gameplay or purchased through in-app purchases.
+
+4. Coins and rewards
+
+Players can earn coins by:
+
+- Completing levels.
+- Completing daily challenges.
+- Maintaining playing streaks.
+- Achieving certain milestones.
+
+Coins can be used to purchase hints when players need assistance.
+
+5. Daily challenges
+
+The game features daily puzzles that encourage players to return regularly.
+
+Players receive new challenges and can earn additional coins or rewards for completing them.
+
+6. Levels and difficulty
+
+The game progressively increases in difficulty.
+
+- Easy: Straightforward clues and familiar answers.
+- Medium: Requires more thought and interpretation.
+- Hard: More challenging descriptions with less obvious answers.
+- Expert: Complex clues that require careful reasoning.
+
+The game should support hundreds or thousands of levels, allowing players to continue progressing.
+
+7. Categories
+
+RiddleMeUp can contain different puzzle categories, including:
+
+- Animals
+- Food and Drinks
+- Everyday Objects
+- Nature
+- People
+- Places
+- Science
+- Transport
+- Technology
+- General Knowledge
+
+Each category introduces different types of answers and challenges.
+
+8. Monetisation
+
+The game will generate revenue through:
+
+1. In-app purchases: Players purchase coins or hint packages.
+2. Rewarded advertisements: Players voluntarily watch advertisements in exchange for coins or hints.
+3. Additional content: New puzzle collections and challenges can be introduced over time.
+
+9. Development approach
+
+RiddleMeUp will be developed independently using:
+
+- HTML for structure.
+- CSS for design and layout.
+- JavaScript for gameplay, interactions and game logic.
+- ChatGPT to assist with generating and refining the code.
+- Capacitor to package the web-based game into an Android application.
+
+The game should be lightweight, responsive and designed specifically for mobile devices, without relying on Unity or other traditional game engines.
+
+Overall objective
+
+RiddleMeUp aims to provide an entertaining, challenging and rewarding puzzle experience that encourages players to think, interpret clues, discover answers and continuously progress through new levels.
+
+The business objective is to attract a large player base, encourage repeat gameplay and generate sustainable revenue through hint purchases and optional advertisements.
