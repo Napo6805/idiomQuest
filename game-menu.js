@@ -1,5 +1,6 @@
 import { showLevelComplete, hideLevelComplete } from './level-complete.js';
 import { initWheel, syncWheelVisibility, hideWheel, resetWheelState } from './wheel.js';
+import { initSettings, showSettings, hideSettings, syncSettingsUi, isDeleteModalOpen, closeDeleteModal } from './settings.js';
 
 const IDIOM_QUEST_STORAGE_KEY = 'idiomquest_save_v1';
 const IDIOM_QUEST_LEVELS_URL = './level.json';
@@ -639,7 +640,7 @@ function resetIdiomQuestAccountCompletely() {
 
     syncDailyPlayState();
     updateIdiomQuestCoins();
-    syncIdiomQuestAudioUi();
+    syncSettingsUi();
     renderIdiomQuestProgressList();
     renderIdiomQuestRewardsList();
     renderIdiomQuestStoreList();
@@ -701,27 +702,6 @@ function updateIdiomQuestCoins() {
         coinEl.textContent = String(idiomQuestState.coins);
     });
     syncWheelVisibility();
-}
-
-/* SETTINGS UI SYNC */
-function syncIdiomQuestAudioUi() {
-    const musicBtn = document.getElementById('idiomQuestMusicBtn');
-    const soundBtn = document.getElementById('idiomQuestSoundBtn');
-    const langValueEl = document.getElementById('idiomQuestLanguageValue');
-
-    if (musicBtn) {
-        musicBtn.classList.toggle('is-on', idiomQuestState.musicEnabled);
-        musicBtn.setAttribute('aria-pressed', String(idiomQuestState.musicEnabled));
-    }
-
-    if (soundBtn) {
-        soundBtn.classList.toggle('is-on', idiomQuestState.soundEnabled);
-        soundBtn.setAttribute('aria-pressed', String(idiomQuestState.soundEnabled));
-    }
-
-    if (langValueEl) {
-        langValueEl.textContent = idiomQuestState.language;
-    }
 }
 
 /* LEVEL DATA & TRAY BUILDER (STRICTLY FROM level.json) */
@@ -2069,7 +2049,6 @@ function hideAllIdiomQuestLayers() {
         'idiomQuestLogoScreen',
         'idiomQuestLoadingLayer',
         'idiomQuestHomeLayer',
-        'idiomQuestSettingsLayer',
         'idiomQuestProgressLayer',
         'idiomQuestRewardsLayer',
         'idiomQuestStoreLayer',
@@ -2082,6 +2061,7 @@ function hideAllIdiomQuestLayers() {
     stopDailyCountdownTimer();
     hideLevelComplete();
     hideWheel();
+    hideSettings();
 }
 
 function showIdiomQuestHomeScreen() {
@@ -2096,15 +2076,12 @@ function showIdiomQuestHomeScreen() {
 
 function openIdiomQuestSettingsScreen(fromScreen) {
     idiomQuestPreviousScreen = fromScreen || 'home';
-    const settingsLayer = document.getElementById('idiomQuestSettingsLayer');
-
-    syncIdiomQuestAudioUi();
     hideAllIdiomQuestLayers();
-    if (settingsLayer) settingsLayer.classList.add('is-active');
+    showSettings();
 }
 
 function closeIdiomQuestSettingsScreen() {
-    closeIdiomQuestDeleteModal();
+    hideSettings();
     if (idiomQuestPreviousScreen === 'gameplay') {
         openIdiomQuestGameplayScreen('home', false);
     } else if (idiomQuestPreviousScreen === 'progress') {
@@ -2116,27 +2093,6 @@ function closeIdiomQuestSettingsScreen() {
     } else {
         showIdiomQuestHomeScreen();
     }
-}
-
-/* DELETE ACCOUNT MODAL CONTROLS */
-function openIdiomQuestDeleteModal() {
-    const modal = document.getElementById('idiomQuestDeleteModal');
-    if (modal) {
-        modal.classList.add('is-active');
-    }
-}
-
-function closeIdiomQuestDeleteModal() {
-    const modal = document.getElementById('idiomQuestDeleteModal');
-    if (modal) {
-        modal.classList.remove('is-active');
-    }
-}
-
-function confirmIdiomQuestDeleteAccount() {
-    closeIdiomQuestDeleteModal();
-    resetIdiomQuestAccountCompletely();
-    showIdiomQuestHomeScreen();
 }
 
 function openIdiomQuestProgressScreen(fromScreen) {
@@ -2257,7 +2213,6 @@ function initIdiomQuestMenu() {
     syncDailyPlayState();
     saveIdiomQuestState();
     updateIdiomQuestCoins();
-    syncIdiomQuestAudioUi();
     loadLevelsFromJson();
 
     initWheel({
@@ -2280,13 +2235,36 @@ function initIdiomQuestMenu() {
         }
     });
 
+    initSettings({
+        getState: () => idiomQuestState,
+        onToggleMusic: () => {
+            idiomQuestState.musicEnabled = !idiomQuestState.musicEnabled;
+            saveIdiomQuestState();
+        },
+        onToggleSound: () => {
+            idiomQuestState.soundEnabled = !idiomQuestState.soundEnabled;
+            saveIdiomQuestState();
+        },
+        onLanguage: () => {
+            console.log('idiomQuest: Language option selected');
+        },
+        onHelp: () => {
+            console.log('idiomQuest: Help option selected');
+        },
+        onFooterLink: (action) => {
+            console.log('idiomQuest footer link clicked:', action);
+        },
+        onConfirmDeleteAccount: () => {
+            resetIdiomQuestAccountCompletely();
+            showIdiomQuestHomeScreen();
+        },
+        onClose: () => {
+            closeIdiomQuestSettingsScreen();
+        }
+    });
+
     const playBtn = document.getElementById('idiomQuestPlayBtn');
     const settingsBtn = document.getElementById('idiomQuestSettingsBtn');
-    const closeSettingsBtn = document.getElementById('idiomQuestCloseSettingsBtn');
-    const musicBtn = document.getElementById('idiomQuestMusicBtn');
-    const soundBtn = document.getElementById('idiomQuestSoundBtn');
-    const languageCard = document.getElementById('idiomQuestLanguageCard');
-    const helpCard = document.getElementById('idiomQuestHelpCard');
     const statsBtn = document.getElementById('idiomQuestStatsBtn');
     const closeProgressBtn = document.getElementById('idiomQuestCloseProgressBtn');
     const giftBtn = document.getElementById('idiomQuestGiftBtn');
@@ -2297,10 +2275,6 @@ function initIdiomQuestMenu() {
     const hintBtn = document.getElementById('idiomQuestHintBtn');
     const revealBtn = document.getElementById('idiomQuestRevealBtn');
     const revealCancelBtn = document.getElementById('idiomQuestRevealCancelBtn');
-    const deleteModal = document.getElementById('idiomQuestDeleteModal');
-    const deleteCloseBtn = document.getElementById('idiomQuestDeleteCloseBtn');
-    const deleteNoBtn = document.getElementById('idiomQuestDeleteNoBtn');
-    const deleteYesBtn = document.getElementById('idiomQuestDeleteYesBtn');
 
     if (playBtn) {
         playBtn.addEventListener('click', () => {
@@ -2311,40 +2285,6 @@ function initIdiomQuestMenu() {
     if (settingsBtn) {
         settingsBtn.addEventListener('click', () => {
             openIdiomQuestSettingsScreen('home');
-        });
-    }
-
-    if (closeSettingsBtn) {
-        closeSettingsBtn.addEventListener('click', () => {
-            closeIdiomQuestSettingsScreen();
-        });
-    }
-
-    if (musicBtn) {
-        musicBtn.addEventListener('click', () => {
-            idiomQuestState.musicEnabled = !idiomQuestState.musicEnabled;
-            syncIdiomQuestAudioUi();
-            saveIdiomQuestState();
-        });
-    }
-
-    if (soundBtn) {
-        soundBtn.addEventListener('click', () => {
-            idiomQuestState.soundEnabled = !idiomQuestState.soundEnabled;
-            syncIdiomQuestAudioUi();
-            saveIdiomQuestState();
-        });
-    }
-
-    if (languageCard) {
-        languageCard.addEventListener('click', () => {
-            console.log('idiomQuest: Language option selected');
-        });
-    }
-
-    if (helpCard) {
-        helpCard.addEventListener('click', () => {
-            console.log('idiomQuest: Help option selected');
         });
     }
 
@@ -2408,49 +2348,11 @@ function initIdiomQuestMenu() {
         });
     }
 
-    if (deleteCloseBtn) {
-        deleteCloseBtn.addEventListener('click', () => {
-            closeIdiomQuestDeleteModal();
-        });
-    }
-
-    if (deleteNoBtn) {
-        deleteNoBtn.addEventListener('click', () => {
-            closeIdiomQuestDeleteModal();
-        });
-    }
-
-    if (deleteYesBtn) {
-        deleteYesBtn.addEventListener('click', () => {
-            confirmIdiomQuestDeleteAccount();
-        });
-    }
-
-    if (deleteModal) {
-        deleteModal.addEventListener('click', (event) => {
-            if (event.target === deleteModal) {
-                closeIdiomQuestDeleteModal();
-            }
-        });
-    }
-
-    document.querySelectorAll('.idiomquest-footer-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const action = btn.dataset.footer;
-            if (action === 'delete-account') {
-                openIdiomQuestDeleteModal();
-                return;
-            }
-            console.log('idiomQuest footer link clicked:', action);
-        });
-    });
-
     document.addEventListener('keydown', (event) => {
-        const modal = document.getElementById('idiomQuestDeleteModal');
-        if (modal && modal.classList.contains('is-active')) {
+        if (isDeleteModalOpen()) {
             if (event.key === 'Escape') {
                 event.preventDefault();
-                closeIdiomQuestDeleteModal();
+                closeDeleteModal();
             }
             return;
         }
