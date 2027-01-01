@@ -399,6 +399,10 @@ function injectGtStyles() {
             display: block;
         }
 
+        #idiomQuestGtNode0 img {
+            transform: translateX(-3px);
+        }
+
         #idiomQuestGtNode1 img {
             transform: scale(1.65);
         }
