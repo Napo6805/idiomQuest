@@ -407,6 +407,11 @@ function injectGtStyles() {
             transform: scale(1.65);
         }
 
+        #idiomQuestGtNode2 img,
+        #idiomQuestGtNode3 img {
+            filter: brightness(0) saturate(100%) invert(21%) sepia(93%) saturate(2697%) hue-rotate(199deg) brightness(96%) contrast(101%) drop-shadow(0 1px 1px rgba(255, 255, 255, 0.75));
+        }
+
         .idiomquest-gt-check {
             position: absolute;
             right: -5px;
