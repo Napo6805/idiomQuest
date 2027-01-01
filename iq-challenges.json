@@ -1,0 +1,18 @@
+{
+  "levels": [
+    {
+      "id": 1,
+      "image": "./assets/iq-1.webp",
+      "answer": "BREAK A LEG",
+      "extraLetters": ["M", "P", "S", "T", "D"],
+      "rewardCoins": 50
+    },
+    {
+      "id": 2,
+      "image": "./assets/iq-2.webp",
+      "answer": "PIECE OF CAKE",
+      "extraLetters": ["R", "N", "L", "T", "W"],
+      "rewardCoins": 50
+    }
+  ]
+}
