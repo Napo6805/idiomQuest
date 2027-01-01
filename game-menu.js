@@ -1,5 +1,6 @@
 import { showLevelComplete, hideLevelComplete } from './level-complete.js';
 import { initWheel, syncWheelVisibility, hideWheel, resetWheelState } from './wheel.js';
+import { initGt, syncGtVisibility, hideGt, resetGtState, recordLevelCompletionForGt } from './gt.js';
 import { initSettings, showSettings, hideSettings, syncSettingsUi, isDeleteModalOpen, closeDeleteModal } from './settings.js';
 import { initProgress, showProgress, hideProgress, resetProgressState, getCategoryIdForLevelId, getCategoryMeta } from './progress.js';
 import { initStore, showStore, hideStore, renderStoreList } from './store.js';
@@ -123,6 +124,7 @@ function resetIdiomQuestAccountCompletely() {
     stopDailyCountdownTimer();
     hideLevelComplete();
     resetWheelState();
+    resetGtState();
 
     try {
         localStorage.removeItem(IDIOM_QUEST_STORAGE_KEY);
@@ -174,6 +176,7 @@ function updateIdiomQuestCoins() {
         coinEl.textContent = String(idiomQuestState.coins);
     });
     syncWheelVisibility();
+    syncGtVisibility();
 }
 
 /* LEVEL DATA LOADER */
@@ -223,6 +226,7 @@ function hideAllIdiomQuestLayers() {
     hideRewards();
     hideLevelComplete();
     hideWheel();
+    hideGt();
     hideSettings();
     hideProgress();
 }
@@ -235,6 +239,7 @@ function showIdiomQuestHomeScreen() {
     if (bgImg) bgImg.classList.add('is-active');
     if (homeLayer) homeLayer.classList.add('is-active');
     syncWheelVisibility();
+    syncGtVisibility();
 }
 
 function openIdiomQuestSettingsScreen(fromScreen) {
@@ -370,6 +375,7 @@ function initIdiomQuestMenu() {
         },
         onRecordLevelCompletion: (categoryId, isFirstTimeLevelWin, noAssistUsed) => {
             recordLevelCompletionForRewards(categoryId, isFirstTimeLevelWin, noAssistUsed, idiomQuestState);
+            recordLevelCompletionForGt(isFirstTimeLevelWin);
         },
         onCoinsChange: () => updateIdiomQuestCoins(),
         onSave: () => saveIdiomQuestState(),
@@ -437,6 +443,26 @@ function initIdiomQuestMenu() {
                 idiomQuestState.hints += slice.amount;
             } else if (slice.type === 'reveals') {
                 idiomQuestState.reveals += slice.amount;
+            }
+            updateIdiomQuestCoins();
+            saveIdiomQuestState();
+        },
+        onWatchAd: async () => true,
+        onClose: () => {
+            showIdiomQuestHomeScreen();
+        }
+    });
+
+    initGt({
+        getState: () => idiomQuestState,
+        onReward: (reward) => {
+            if (!reward) return;
+            if (reward.type === 'coins') {
+                idiomQuestState.coins += reward.amount;
+            } else if (reward.type === 'hints') {
+                idiomQuestState.hints += reward.amount;
+            } else if (reward.type === 'reveals') {
+                idiomQuestState.reveals += reward.amount;
             }
             updateIdiomQuestCoins();
             saveIdiomQuestState();
