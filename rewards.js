@@ -825,7 +825,7 @@ function buildRewardsLayer() {
                 <span class="idiomquest-coin-value" id="idiomQuestRewardsCoinCount">0</span>
             </div>
 
-            <button type="button" class="idiomquest-close-btn" id="idiomQuestCloseRewardsBtn" aria-label="Close Rewards">
+            <button type="button" class="idiomquest-close-btn" id="idiomQuestCloseRewardsBtn" aria-label="Close Challenges">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <line x1="6" y1="6" x2="18" y2="18"/>
                     <line x1="18" y1="6" x2="6" y2="18"/>
@@ -833,7 +833,7 @@ function buildRewardsLayer() {
             </button>
         </div>
 
-        <div class="idiomquest-rewards-heading">REWARDS</div>
+        <div class="idiomquest-rewards-heading">CHALLENGES</div>
 
         <div class="idiomquest-rewards-scroll" id="idiomQuestRewardsList"></div>
 
