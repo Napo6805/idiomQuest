@@ -1,151 +1,13 @@
 import { showLevelComplete, hideLevelComplete } from './level-complete.js';
 import { initWheel, syncWheelVisibility, hideWheel, resetWheelState } from './wheel.js';
 import { initSettings, showSettings, hideSettings, syncSettingsUi, isDeleteModalOpen, closeDeleteModal } from './settings.js';
+import { initProgress, showProgress, hideProgress, resetProgressState, getCategoryIdForLevelId, getCategoryMeta } from './progress.js';
+import { initRewards, showRewards, hideRewards, renderRewards, createDefaultRewardsState, mergeRewardsState, serializeRewardsState, syncDailyPlayState, syncCategoryRewardsForCategory, recordLevelCompletionForRewards, stopDailyCountdownTimer } from './rewards.js';
 
 const IDIOM_QUEST_STORAGE_KEY = 'idiomquest_save_v1';
 const IDIOM_QUEST_LEVELS_URL = './level.json';
 const IDIOM_QUEST_HINT_COST = 100;
 const IDIOM_QUEST_REVEAL_COST = 200;
-
-const idiomQuestCategories = [
-    {
-        id: 'animals',
-        title: 'Animals',
-        levelsLabel: 'Levels 0 - 25',
-        startLevel: 1,
-        unlocked: true,
-        expanded: true,
-        iconType: 'paw',
-        imageSrc: './assets/animals.webp'
-    },
-    {
-        id: 'food-and-drink',
-        title: 'Food & Drink',
-        levelsLabel: 'Levels 26 - 50',
-        startLevel: 26,
-        unlocked: false,
-        expanded: false,
-        iconType: 'food',
-        imageSrc: './assets/food-drinks.webp'
-    },
-    {
-        id: 'body-and-health',
-        title: 'Body & Health',
-        levelsLabel: 'Levels 51 - 75',
-        startLevel: 51,
-        unlocked: false,
-        expanded: false,
-        iconType: 'heart'
-    },
-    {
-        id: 'weather-and-nature',
-        title: 'Weather & Nature',
-        levelsLabel: 'Levels 76 - 100',
-        startLevel: 76,
-        unlocked: false,
-        expanded: false,
-        iconType: 'tree'
-    },
-    {
-        id: 'money-and-business',
-        title: 'Money & Business',
-        levelsLabel: 'Levels 101 - 125',
-        startLevel: 101,
-        unlocked: false,
-        expanded: false,
-        iconType: 'coins'
-    },
-    {
-        id: 'time-and-speed',
-        title: 'Time & Speed',
-        levelsLabel: 'Levels 126 - 150',
-        startLevel: 126,
-        unlocked: false,
-        expanded: false,
-        iconType: 'clock'
-    },
-    {
-        id: 'sports-and-games',
-        title: 'Sports & Games',
-        levelsLabel: 'Levels 151 - 175',
-        startLevel: 151,
-        unlocked: false,
-        expanded: false,
-        iconType: 'trophy'
-    },
-    {
-        id: 'travel-nautical-and-movement',
-        title: 'Travel, Nautical & Movement',
-        levelsLabel: 'Levels 176 - 200',
-        startLevel: 176,
-        unlocked: false,
-        expanded: false,
-        iconType: 'compass'
-    },
-    {
-        id: 'emotions-mood-and-personality',
-        title: 'Emotions, Mood & Personality',
-        levelsLabel: 'Levels 201 - 225',
-        startLevel: 201,
-        unlocked: false,
-        expanded: false,
-        iconType: 'smile'
-    },
-    {
-        id: 'communication-secrets-and-honesty',
-        title: 'Communication, Secrets & Honesty',
-        levelsLabel: 'Levels 226 - 250',
-        startLevel: 226,
-        unlocked: false,
-        expanded: false,
-        iconType: 'chat'
-    },
-    {
-        id: 'colors',
-        title: 'Colors',
-        levelsLabel: 'Levels 251 - 275',
-        startLevel: 251,
-        unlocked: false,
-        expanded: false,
-        iconType: 'palette'
-    },
-    {
-        id: 'effort-difficulty-and-problem-solving',
-        title: 'Effort, Difficulty & Problem-Solving',
-        levelsLabel: 'Levels 276 - 300',
-        startLevel: 276,
-        unlocked: false,
-        expanded: false,
-        iconType: 'puzzle'
-    },
-    {
-        id: 'knowledge-intelligence-and-sanity',
-        title: 'Knowledge, Intelligence & Sanity',
-        levelsLabel: 'Levels 301 - 325',
-        startLevel: 301,
-        unlocked: false,
-        expanded: false,
-        iconType: 'brain'
-    },
-    {
-        id: 'clothing-and-household-objects',
-        title: 'Clothing & Household objects',
-        levelsLabel: 'Levels 326 - 350',
-        startLevel: 326,
-        unlocked: false,
-        expanded: false,
-        iconType: 'home'
-    },
-    {
-        id: 'luck-risk-and-danger',
-        title: 'Luck, Risk & Danger',
-        levelsLabel: 'Levels 351 - 375',
-        startLevel: 351,
-        unlocked: false,
-        expanded: false,
-        iconType: 'shield'
-    }
-];
 
 const idiomQuestStoreSections = [
     {
@@ -306,102 +168,6 @@ const idiomQuestStoreSections = [
     }
 ];
 
-const IDIOM_QUEST_ALL_CHALLENGES_REWARD = {
-    coins: 50,
-    hints: 2,
-    reveals: 1
-};
-
-function getLocalCalendarDateKey(dateObj = new Date()) {
-    const year = dateObj.getFullYear();
-    const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-    const day = String(dateObj.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-}
-
-function getTimeUntilLocalMidnightText(now = new Date()) {
-    const nextMidnight = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate() + 1,
-        0, 0, 0, 0
-    );
-    const diffMs = Math.max(0, nextMidnight.getTime() - now.getTime());
-    const totalMinutes = Math.ceil(diffMs / 60000);
-    const hours = Math.floor(totalMinutes / 60);
-    const minutes = totalMinutes % 60;
-    return `${hours}h ${String(minutes).padStart(2, '0')}m`;
-}
-
-function getCategoryIdForLevelId(levelId) {
-    const numId = Math.max(1, Number(levelId) || 1);
-    for (let i = idiomQuestCategories.length - 1; i >= 0; i -= 1) {
-        if (numId >= idiomQuestCategories[i].startLevel) {
-            return idiomQuestCategories[i].id;
-        }
-    }
-    return idiomQuestCategories[0].id;
-}
-
-const idiomQuestDefaultRewards = {
-    activeCategoryId: 'animals',
-    dailyPlay: {
-        id: 'daily-play',
-        title: 'Daily Play',
-        subtitle: 'Play idiomQuest today',
-        rewardCoins: 15,
-        current: 1,
-        target: 1,
-        claimedDateKey: null,
-        claimed: false,
-        countsTowardAllChallenges: false,
-        imageSrc: './assets/calendar.webp'
-    },
-    freeCoins: {
-        id: 'free-coins',
-        title: 'Free Coins',
-        subtitle: 'Watch a short video',
-        rewardCoins: 25,
-        isAd: true,
-        countsTowardAllChallenges: false,
-        imageSrc: './assets/action.webp'
-    },
-    fiveLevelSprint: {
-        id: '5-level-sprint',
-        title: '5-Level Sprint',
-        subtitle: 'Complete 5 levels',
-        rewardCoins: 10,
-        current: 0,
-        target: 5,
-        claimed: false,
-        countsTowardAllChallenges: true,
-        imageSrc: './assets/flag.webp'
-    },
-    pureWitStreak: {
-        id: 'pure-wit-streak',
-        title: 'Pure Wit Streak',
-        subtitle: 'Win 5 levels without hints or reveals',
-        rewardCoins: 20,
-        current: 0,
-        target: 5,
-        claimed: false,
-        countsTowardAllChallenges: true,
-        imageSrc: './assets/bulb-brain.webp'
-    },
-    categoryMaster: {
-        id: 'category-master',
-        title: 'Category Master',
-        subtitle: 'Complete all 25 levels in a category',
-        rewardCoins: 50,
-        current: 0,
-        target: 25,
-        claimed: false,
-        countsTowardAllChallenges: true,
-        imageSrc: './assets/trophy.webp'
-    },
-    allChallengesClaimed: false
-};
-
 const idiomQuestDefaultState = {
     coins: 1200,
     hints: 0,
@@ -410,16 +176,7 @@ const idiomQuestDefaultState = {
     currentLevelId: 1,
     musicEnabled: true,
     soundEnabled: true,
-    language: 'English',
-    rewards: {
-        activeCategoryId: idiomQuestDefaultRewards.activeCategoryId,
-        dailyPlay: { ...idiomQuestDefaultRewards.dailyPlay },
-        freeCoins: { ...idiomQuestDefaultRewards.freeCoins },
-        fiveLevelSprint: { ...idiomQuestDefaultRewards.fiveLevelSprint },
-        pureWitStreak: { ...idiomQuestDefaultRewards.pureWitStreak },
-        categoryMaster: { ...idiomQuestDefaultRewards.categoryMaster },
-        allChallengesClaimed: idiomQuestDefaultRewards.allChallengesClaimed
-    }
+    language: 'English'
 };
 
 function createFreshIdiomQuestState() {
@@ -432,22 +189,13 @@ function createFreshIdiomQuestState() {
         musicEnabled: idiomQuestDefaultState.musicEnabled,
         soundEnabled: idiomQuestDefaultState.soundEnabled,
         language: idiomQuestDefaultState.language,
-        rewards: {
-            activeCategoryId: idiomQuestDefaultRewards.activeCategoryId,
-            dailyPlay: { ...idiomQuestDefaultRewards.dailyPlay },
-            freeCoins: { ...idiomQuestDefaultRewards.freeCoins },
-            fiveLevelSprint: { ...idiomQuestDefaultRewards.fiveLevelSprint },
-            pureWitStreak: { ...idiomQuestDefaultRewards.pureWitStreak },
-            categoryMaster: { ...idiomQuestDefaultRewards.categoryMaster },
-            allChallengesClaimed: idiomQuestDefaultRewards.allChallengesClaimed
-        }
+        rewards: createDefaultRewardsState()
     };
 }
 
 let idiomQuestPreviousScreen = 'home';
 let idiomQuestLevelsList = [];
 let idiomQuestActiveLevelData = null;
-let idiomQuestDailyCountdownIntervalId = null;
 
 /* GAMEPLAY STATE (STRICTLY DRIVEN BY level.json) */
 let idiomQuestGameplayState = {
@@ -466,19 +214,6 @@ let idiomQuestGameplayState = {
     wrongTimerId: null,
     completeTimerId: null
 };
-
-function mergeRewardChallenge(savedItem, defaultItem) {
-    if (!savedItem || typeof savedItem !== 'object') {
-        return { ...defaultItem };
-    }
-    return {
-        ...defaultItem,
-        current: typeof savedItem.current === 'number' ? savedItem.current : defaultItem.current,
-        target: typeof savedItem.target === 'number' ? savedItem.target : defaultItem.target,
-        claimed: typeof savedItem.claimed === 'boolean' ? savedItem.claimed : defaultItem.claimed,
-        claimedDateKey: typeof savedItem.claimedDateKey === 'string' ? savedItem.claimedDateKey : defaultItem.claimedDateKey
-    };
-}
 
 function getStrictSequentialNextLevelId(completedList) {
     const completedSet = new Set(Array.isArray(completedList) ? completedList : []);
@@ -500,7 +235,6 @@ function loadIdiomQuestState() {
         if (!parsed || typeof parsed !== 'object') {
             throw new Error('Invalid saved state format');
         }
-        const savedRewards = parsed.rewards && typeof parsed.rewards === 'object' ? parsed.rewards : {};
         const completedLevels = Array.isArray(parsed.completedLevels)
             ? Array.from(new Set(parsed.completedLevels.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n > 0)))
             : [];
@@ -517,19 +251,7 @@ function loadIdiomQuestState() {
             language: typeof parsed.language === 'string' && parsed.language.trim()
                 ? parsed.language
                 : idiomQuestDefaultState.language,
-            rewards: {
-                activeCategoryId: typeof savedRewards.activeCategoryId === 'string' && savedRewards.activeCategoryId
-                    ? savedRewards.activeCategoryId
-                    : getCategoryIdForLevelId(currentLevelId),
-                dailyPlay: mergeRewardChallenge(savedRewards.dailyPlay, idiomQuestDefaultRewards.dailyPlay),
-                freeCoins: { ...idiomQuestDefaultRewards.freeCoins },
-                fiveLevelSprint: mergeRewardChallenge(savedRewards.fiveLevelSprint, idiomQuestDefaultRewards.fiveLevelSprint),
-                pureWitStreak: mergeRewardChallenge(savedRewards.pureWitStreak, idiomQuestDefaultRewards.pureWitStreak),
-                categoryMaster: mergeRewardChallenge(savedRewards.categoryMaster, idiomQuestDefaultRewards.categoryMaster),
-                allChallengesClaimed: typeof savedRewards.allChallengesClaimed === 'boolean'
-                    ? savedRewards.allChallengesClaimed
-                    : idiomQuestDefaultRewards.allChallengesClaimed
-            }
+            rewards: mergeRewardsState(parsed.rewards, getCategoryIdForLevelId(currentLevelId))
         };
     } catch (error) {
         console.error('idiomQuest: Could not load saved game state.', error);
@@ -565,31 +287,7 @@ function saveIdiomQuestState() {
             musicEnabled: idiomQuestState.musicEnabled,
             soundEnabled: idiomQuestState.soundEnabled,
             language: idiomQuestState.language,
-            rewards: {
-                activeCategoryId: idiomQuestState.rewards.activeCategoryId,
-                dailyPlay: {
-                    current: idiomQuestState.rewards.dailyPlay.current,
-                    target: idiomQuestState.rewards.dailyPlay.target,
-                    claimedDateKey: idiomQuestState.rewards.dailyPlay.claimedDateKey,
-                    claimed: idiomQuestState.rewards.dailyPlay.claimed
-                },
-                fiveLevelSprint: {
-                    current: idiomQuestState.rewards.fiveLevelSprint.current,
-                    target: idiomQuestState.rewards.fiveLevelSprint.target,
-                    claimed: idiomQuestState.rewards.fiveLevelSprint.claimed
-                },
-                pureWitStreak: {
-                    current: idiomQuestState.rewards.pureWitStreak.current,
-                    target: idiomQuestState.rewards.pureWitStreak.target,
-                    claimed: idiomQuestState.rewards.pureWitStreak.claimed
-                },
-                categoryMaster: {
-                    current: idiomQuestState.rewards.categoryMaster.current,
-                    target: idiomQuestState.rewards.categoryMaster.target,
-                    claimed: idiomQuestState.rewards.categoryMaster.claimed
-                },
-                allChallengesClaimed: idiomQuestState.rewards.allChallengesClaimed
-            }
+            rewards: serializeRewardsState(idiomQuestState.rewards)
         }));
     } catch (error) {
         console.error('idiomQuest: Could not save game state.', error);
@@ -627,63 +325,19 @@ function resetIdiomQuestAccountCompletely() {
 
     idiomQuestPreviousScreen = 'home';
 
-    idiomQuestCategories.forEach((category, idx) => {
-        category.unlocked = idx === 0;
-        category.expanded = idx === 0;
-    });
-
     if (idiomQuestLevelsList.length > 0) {
         idiomQuestActiveLevelData = getLevelById(1) || idiomQuestLevelsList[0];
     } else {
         idiomQuestActiveLevelData = null;
     }
 
-    syncDailyPlayState();
+    syncDailyPlayState(idiomQuestState);
     updateIdiomQuestCoins();
     syncSettingsUi();
-    renderIdiomQuestProgressList();
-    renderIdiomQuestRewardsList();
+    resetProgressState();
+    renderRewards();
     renderIdiomQuestStoreList();
     renderActiveGameplayLevel();
-}
-
-/* SYNC DAILY PLAY & CATEGORY REWARD RESET */
-function syncDailyPlayState() {
-    const daily = idiomQuestState.rewards.dailyPlay;
-    const todayKey = getLocalCalendarDateKey();
-
-    daily.current = 1;
-    daily.target = 1;
-
-    if (daily.claimedDateKey === todayKey) {
-        daily.claimed = true;
-    } else {
-        daily.claimed = false;
-        if (daily.claimedDateKey && daily.claimedDateKey !== todayKey) {
-            daily.claimedDateKey = null;
-        }
-    }
-}
-
-function syncCategoryRewardsForCategory(categoryId) {
-    const normalizedId = String(categoryId || 'animals').toLowerCase();
-    const r = idiomQuestState.rewards;
-
-    if (r.activeCategoryId !== normalizedId) {
-        r.activeCategoryId = normalizedId;
-
-        r.fiveLevelSprint.current = 0;
-        r.fiveLevelSprint.claimed = false;
-
-        r.pureWitStreak.current = 0;
-        r.pureWitStreak.claimed = false;
-
-        r.categoryMaster.current = 0;
-        r.categoryMaster.claimed = false;
-
-        r.allChallengesClaimed = false;
-        saveIdiomQuestState();
-    }
 }
 
 /* PORTRAIT ORIENTATION */
@@ -764,7 +418,7 @@ async function loadLevelsFromJson() {
         idiomQuestActiveLevelData = getLevelById(strictCurrentId) || levelList[0];
         if (idiomQuestActiveLevelData) {
             const activeCat = idiomQuestActiveLevelData.category || getCategoryIdForLevelId(idiomQuestActiveLevelData.id);
-            syncCategoryRewardsForCategory(activeCat);
+            syncCategoryRewardsForCategory(activeCat, idiomQuestState);
         }
     } catch (error) {
         console.error('idiomQuest: Failed to load level.json.', error);
@@ -1018,37 +672,6 @@ function executeRevealOnBox(gIdx, lIdx) {
     applyRevealedLetterToBox(gIdx, lIdx);
 }
 
-function recordLevelCompletionForRewards(categoryId, isFirstTimeLevelWin, wonWithoutAssist) {
-    syncCategoryRewardsForCategory(categoryId);
-    const r = idiomQuestState.rewards;
-
-    if (isFirstTimeLevelWin) {
-        r.fiveLevelSprint.current = Math.min(
-            r.fiveLevelSprint.target,
-            r.fiveLevelSprint.current + 1
-        );
-
-        if (wonWithoutAssist) {
-            r.pureWitStreak.current = Math.min(
-                r.pureWitStreak.target,
-                r.pureWitStreak.current + 1
-            );
-        }
-
-        const catMeta = idiomQuestCategories.find((c) => c.id === String(categoryId).toLowerCase());
-        const startLvl = catMeta ? catMeta.startLevel : 1;
-        const endLvl = startLvl + 24;
-        const completedInThisCategory = idiomQuestState.completedLevels.filter(
-            (id) => id >= startLvl && id <= endLvl
-        ).length;
-
-        r.categoryMaster.current = Math.min(
-            r.categoryMaster.target,
-            Math.max(r.categoryMaster.current + 1, completedInThisCategory)
-        );
-    }
-}
-
 function completeCurrentLevel() {
     const gs = idiomQuestGameplayState;
     const data = idiomQuestActiveLevelData;
@@ -1069,7 +692,8 @@ function completeCurrentLevel() {
     recordLevelCompletionForRewards(
         categoryId,
         isFirstTimeLevelWin,
-        !gs.usedAssistOnCurrentLevel
+        !gs.usedAssistOnCurrentLevel,
+        idiomQuestState
     );
 
     idiomQuestState.coins += earnedCoins;
@@ -1087,7 +711,7 @@ function completeCurrentLevel() {
         clearTimeout(gs.completeTimerId);
     }
 
-    const catMeta = idiomQuestCategories.find((c) => c.id === categoryId.toLowerCase());
+    const catMeta = getCategoryMeta(categoryId);
     const startLvl = catMeta ? catMeta.startLevel : 1;
     const endLvl = startLvl + 24;
     const completedInCategory = idiomQuestState.completedLevels.filter(
@@ -1106,7 +730,7 @@ function completeCurrentLevel() {
             onNextLevel: () => {
                 if (nextLevelObj) {
                     const nextCat = String(nextLevelObj.category || getCategoryIdForLevelId(nextLevelObj.id));
-                    syncCategoryRewardsForCategory(nextCat);
+                    syncCategoryRewardsForCategory(nextCat, idiomQuestState);
                     idiomQuestActiveLevelData = nextLevelObj;
                     idiomQuestState.currentLevelId = Number(nextLevelObj.id);
                     saveIdiomQuestState();
@@ -1240,7 +864,7 @@ function renderActiveGameplayLevel() {
     }
 
     const levelCategory = String(data.category || getCategoryIdForLevelId(data.id));
-    syncCategoryRewardsForCategory(levelCategory);
+    syncCategoryRewardsForCategory(levelCategory, idiomQuestState);
 
     if (idiomQuestGameplayState.wrongTimerId) {
         clearTimeout(idiomQuestGameplayState.wrongTimerId);
@@ -1342,496 +966,6 @@ function renderActiveGameplayLevel() {
     }
 
     refreshGameplayBoxesUi();
-}
-
-/* REWARDS SCREEN RENDERING & LOGIC */
-function getTrackedCategoryChallenges() {
-    const r = idiomQuestState.rewards;
-    return [r.fiveLevelSprint, r.pureWitStreak, r.categoryMaster];
-}
-
-function getCompletedCategoryChallengesCount() {
-    return getTrackedCategoryChallenges().filter((item) => item.current >= item.target).length;
-}
-
-function getRewardCardProgressInfo(item) {
-    const clampedCurrent = Math.max(0, Math.min(item.current, item.target));
-    const percent = item.target > 0 ? Math.min(100, Math.round((clampedCurrent / item.target) * 100)) : 0;
-    const isComplete = clampedCurrent >= item.target;
-
-    let counterText = `${clampedCurrent}/${item.target}`;
-    if (item.id === 'daily-play') {
-        counterText = item.claimed ? `Next: ${getTimeUntilLocalMidnightText()}` : '100%';
-    }
-
-    return {
-        clampedCurrent,
-        percent,
-        isComplete,
-        counterText
-    };
-}
-
-function handleRewardClaim(key) {
-    const item = idiomQuestState.rewards[key];
-    if (!item) return;
-
-    if (item.isAd) {
-        idiomQuestState.coins += item.rewardCoins;
-        updateIdiomQuestCoins();
-        saveIdiomQuestState();
-        renderIdiomQuestRewardsList();
-        console.log('idiomQuest: Free Coins ad reward claimed (+25)');
-        return;
-    }
-
-    if (key === 'dailyPlay') {
-        syncDailyPlayState();
-        if (item.claimed) return;
-
-        item.claimed = true;
-        item.claimedDateKey = getLocalCalendarDateKey();
-        idiomQuestState.coins += item.rewardCoins;
-        updateIdiomQuestCoins();
-        saveIdiomQuestState();
-        renderIdiomQuestRewardsList();
-        console.log('idiomQuest: Daily Play claimed (+15) for', item.claimedDateKey);
-        return;
-    }
-
-    const { isComplete } = getRewardCardProgressInfo(item);
-    if (!isComplete || item.claimed) return;
-
-    item.claimed = true;
-    idiomQuestState.coins += item.rewardCoins;
-    updateIdiomQuestCoins();
-    saveIdiomQuestState();
-    renderIdiomQuestRewardsList();
-    console.log('idiomQuest: Reward claimed:', item.id, `+${item.rewardCoins}`);
-}
-
-function handleAllChallengesClaim() {
-    const completedCount = getCompletedCategoryChallengesCount();
-    if (completedCount < 3 || idiomQuestState.rewards.allChallengesClaimed) return;
-
-    idiomQuestState.rewards.allChallengesClaimed = true;
-    idiomQuestState.coins += IDIOM_QUEST_ALL_CHALLENGES_REWARD.coins;
-    idiomQuestState.hints += IDIOM_QUEST_ALL_CHALLENGES_REWARD.hints;
-    idiomQuestState.reveals += IDIOM_QUEST_ALL_CHALLENGES_REWARD.reveals;
-
-    updateIdiomQuestCoins();
-    saveIdiomQuestState();
-    renderIdiomQuestRewardsList();
-    console.log('idiomQuest: All 3 category challenges claimed (+50 coins, +2 hints, +1 reveal)');
-}
-
-function startDailyCountdownTimer() {
-    stopDailyCountdownTimer();
-    idiomQuestDailyCountdownIntervalId = setInterval(() => {
-        const rewardsLayer = document.getElementById('idiomQuestRewardsLayer');
-        if (!rewardsLayer || !rewardsLayer.classList.contains('is-active')) {
-            stopDailyCountdownTimer();
-            return;
-        }
-        const wasClaimed = idiomQuestState.rewards.dailyPlay.claimed;
-        syncDailyPlayState();
-        if (wasClaimed !== idiomQuestState.rewards.dailyPlay.claimed) {
-            saveIdiomQuestState();
-            renderIdiomQuestRewardsList();
-            return;
-        }
-        const dailyLabelEl = document.getElementById('idiomQuestDailyPlayProgressLabel');
-        if (dailyLabelEl && idiomQuestState.rewards.dailyPlay.claimed) {
-            dailyLabelEl.textContent = `Next: ${getTimeUntilLocalMidnightText()}`;
-        }
-    }, 15000);
-}
-
-function stopDailyCountdownTimer() {
-    if (idiomQuestDailyCountdownIntervalId) {
-        clearInterval(idiomQuestDailyCountdownIntervalId);
-        idiomQuestDailyCountdownIntervalId = null;
-    }
-}
-
-function renderIdiomQuestRewardsList() {
-    syncDailyPlayState();
-
-    const listEl = document.getElementById('idiomQuestRewardsList');
-    const summaryEl = document.getElementById('idiomQuestRewardsSummary');
-    if (!listEl || !summaryEl) return;
-
-    listEl.innerHTML = '';
-
-    const r = idiomQuestState.rewards;
-    const cards = [
-        { key: 'dailyPlay', item: r.dailyPlay },
-        { key: 'freeCoins', item: r.freeCoins },
-        { key: 'fiveLevelSprint', item: r.fiveLevelSprint },
-        { key: 'pureWitStreak', item: r.pureWitStreak },
-        { key: 'categoryMaster', item: r.categoryMaster }
-    ];
-
-    cards.forEach(({ key, item }) => {
-        const card = document.createElement('div');
-        card.className = 'idiomquest-reward-card';
-        card.dataset.rewardId = item.id;
-
-        const iconWrap = document.createElement('span');
-        iconWrap.className = 'idiomquest-reward-icon-wrap';
-        iconWrap.innerHTML = `<img src="${item.imageSrc}" alt="${item.title}" loading="lazy">`;
-        const imgEl = iconWrap.querySelector('img');
-        if (imgEl) {
-            imgEl.addEventListener('error', () => {
-                imgEl.style.display = 'none';
-            }, { once: true });
-        }
-
-        const divider = document.createElement('span');
-        divider.className = 'idiomquest-reward-divider';
-        divider.setAttribute('aria-hidden', 'true');
-
-        const meta = document.createElement('div');
-        meta.className = 'idiomquest-reward-meta';
-
-        const titleEl = document.createElement('div');
-        titleEl.className = 'idiomquest-reward-title';
-        titleEl.textContent = item.title;
-        meta.appendChild(titleEl);
-
-        const subEl = document.createElement('div');
-        subEl.className = 'idiomquest-reward-sub';
-        subEl.textContent = item.id === 'daily-play' && item.claimed
-            ? 'Come back tomorrow'
-            : item.subtitle;
-        meta.appendChild(subEl);
-
-        if (!item.isAd) {
-            const { percent, counterText } = getRewardCardProgressInfo(item);
-            const progressRow = document.createElement('div');
-            progressRow.className = 'idiomquest-reward-progress-row';
-
-            const track = document.createElement('div');
-            track.className = 'idiomquest-reward-mini-track';
-
-            const fill = document.createElement('div');
-            fill.className = 'idiomquest-reward-mini-fill' + (percent >= 100 ? ' is-complete' : '');
-            fill.style.width = `${percent}%`;
-
-            track.appendChild(fill);
-
-            const countSpan = document.createElement('span');
-            countSpan.className = 'idiomquest-reward-progress-label';
-            if (item.id === 'daily-play') {
-                countSpan.id = 'idiomQuestDailyPlayProgressLabel';
-            }
-            countSpan.textContent = counterText;
-
-            progressRow.appendChild(track);
-            progressRow.appendChild(countSpan);
-            meta.appendChild(progressRow);
-        }
-
-        const actionBtn = document.createElement('button');
-        actionBtn.type = 'button';
-
-        if (item.isAd) {
-            actionBtn.className = 'idiomquest-reward-action-btn is-active';
-            actionBtn.setAttribute('aria-label', `Watch video for +${item.rewardCoins} coins`);
-            actionBtn.innerHTML = `
-                <span class="idiomquest-reward-action-top">WATCH</span>
-                <span class="idiomquest-reward-action-bottom">+${item.rewardCoins} coins</span>
-            `;
-        } else {
-            const { isComplete } = getRewardCardProgressInfo(item);
-            if (item.claimed) {
-                actionBtn.className = 'idiomquest-reward-action-btn is-claimed';
-                actionBtn.disabled = true;
-                actionBtn.setAttribute('aria-label', `${item.title} claimed`);
-                actionBtn.innerHTML = `
-                    <span class="idiomquest-reward-action-bottom">CLAIMED</span>
-                `;
-            } else if (isComplete) {
-                actionBtn.className = 'idiomquest-reward-action-btn is-active';
-                actionBtn.setAttribute('aria-label', `Claim ${item.rewardCoins} coins for ${item.title}`);
-                actionBtn.innerHTML = `
-                    <span class="idiomquest-reward-action-top">CLAIM</span>
-                    <span class="idiomquest-reward-action-bottom">${item.rewardCoins} coins</span>
-                `;
-            } else {
-                actionBtn.className = 'idiomquest-reward-action-btn is-locked';
-                actionBtn.disabled = true;
-                actionBtn.setAttribute('aria-label', `${item.title} reward ${item.rewardCoins} coins`);
-                actionBtn.innerHTML = `
-                    <span class="idiomquest-reward-action-bottom">${item.rewardCoins} coins</span>
-                `;
-            }
-        }
-
-        actionBtn.addEventListener('click', () => handleRewardClaim(key));
-
-        card.appendChild(iconWrap);
-        card.appendChild(divider);
-        card.appendChild(meta);
-        card.appendChild(actionBtn);
-        listEl.appendChild(card);
-    });
-
-    const completedCount = getCompletedCategoryChallengesCount();
-    const canClaimAll = completedCount >= 3 && !r.allChallengesClaimed;
-
-    const segmentsHtml = Array.from({ length: 3 }, (_, index) => {
-        const filled = index < completedCount;
-        return `<span class="idiomquest-all-challenges-seg${filled ? ' is-filled' : ''}"></span>`;
-    }).join('');
-
-    const rightActionHtml = r.allChallengesClaimed
-        ? `<span class="idiomquest-all-challenges-badge is-claimed">CLAIMED</span>`
-        : canClaimAll
-            ? `<button type="button" class="idiomquest-all-challenges-claim-btn" id="idiomQuestClaimAllChallengesBtn">CLAIM</button>`
-            : `<span class="idiomquest-all-challenges-count">${completedCount}/3</span>`;
-
-    summaryEl.innerHTML = `
-        <div class="idiomquest-all-challenges-card">
-            <span class="idiomquest-all-challenges-trophy">
-                <img src="./assets/trophy-plant.webp" alt="" aria-hidden="true">
-            </span>
-            <div class="idiomquest-all-challenges-body">
-                <div class="idiomquest-all-challenges-top">
-                    <span class="idiomquest-all-challenges-title">Complete all challenges</span>
-                    ${rightActionHtml}
-                </div>
-                <div class="idiomquest-all-challenges-segments" aria-hidden="true">
-                    ${segmentsHtml}
-                </div>
-                <div class="idiomquest-all-challenges-rewards">
-                    <span class="idiomquest-all-challenges-reward-item">
-                        <img src="./assets/coin.webp" alt="" aria-hidden="true">
-                        <span>${IDIOM_QUEST_ALL_CHALLENGES_REWARD.coins}</span>
-                    </span>
-                    <span class="idiomquest-all-challenges-sep" aria-hidden="true">|</span>
-                    <span class="idiomquest-all-challenges-reward-item">
-                        <img src="./assets/hint.webp" alt="" class="idiomquest-rewards-tool-icon" aria-hidden="true">
-                        <span>${IDIOM_QUEST_ALL_CHALLENGES_REWARD.hints}</span>
-                    </span>
-                    <span class="idiomquest-all-challenges-sep" aria-hidden="true">|</span>
-                    <span class="idiomquest-all-challenges-reward-item">
-                        <img src="./assets/reveals.webp" alt="" class="idiomquest-rewards-tool-icon" aria-hidden="true">
-                        <span>${IDIOM_QUEST_ALL_CHALLENGES_REWARD.reveals}</span>
-                    </span>
-                </div>
-            </div>
-        </div>
-    `;
-
-    const claimAllBtn = document.getElementById('idiomQuestClaimAllChallengesBtn');
-    if (claimAllBtn) {
-        claimAllBtn.addEventListener('click', handleAllChallengesClaim);
-    }
-}
-
-/* PROGRESS SCREEN SVG & IMAGE HELPERS */
-function getCategoryIconSvg(iconType) {
-    switch (iconType) {
-        case 'paw':
-            return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="8.5" r="2.1"/><circle cx="10.5" cy="6" r="2.2"/><circle cx="14.5" cy="6.5" r="2.1"/><circle cx="17.8" cy="9.5" r="2"/><path d="M12 11.2c-3.1 0-5.6 2.1-5.6 4.7 0 1.8 1.5 2.8 3.2 2.5.8-.2 1.6-.5 2.4-.5s1.6.3 2.4.5c1.7.3 3.2-.7 3.2-2.5 0-2.6-2.5-4.7-5.6-4.7Z"/></svg>';
-        case 'food':
-            return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7h2V3h1.5v7H12V3h1.5v8.5c0 1.4-.9 2.5-2.2 2.8V21H8.7v-6.7c-1.3-.3-2.2-1.4-2.2-2.8V3H7Zm9.5 0c1.9 0 3.5 1.8 3.5 4.5v6.5h-2V21h-2.5V3h1Z"/></svg>';
-        case 'heart':
-            return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 4.6 13.2a4.8 4.8 0 0 1 6.8-6.8l.6.6.6-.6a4.8 4.8 0 0 1 6.8 6.8L12 20.5Z"/></svg>';
-        case 'tree':
-            return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8a5.2 5.2 0 0 0-5.1 4.2A4.4 4.4 0 0 0 7.5 15.6H11v5.6h2v-5.6h3.5a4.4 4.4 0 0 0 .6-8.6A5.2 5.2 0 0 0 12 2.8Z"/></svg>';
-        case 'coins':
-            return '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="9" cy="7.5" rx="5" ry="2.5"/><path d="M4 7.5v3c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-3c0 1.4-2.2 2.5-5 2.5s-5-1.1-5-2.5Zm0 4.5v3c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-3c0 1.4-2.2 2.5-5 2.5s-5-1.1-5-2.5Zm10.5 1.5c2.5 0 5.5-.9 5.5-2.3v2.8c0 1.4-2.2 2.5-5 2.5h-.5v-3Zm0 4.2c2.5 0 5.5-.9 5.5-2.3v2.8c0 1.4-2.2 2.5-5 2.5h-.5v-3Z"/></svg>';
-        case 'clock':
-            return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 9 9 0 0 0-9-9Zm1 9.4 3.5 2.1-1 1.7L11 13.5V7h2v5.4Z"/></svg>';
-        case 'trophy':
-            return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v4c0 2.8-1.9 5.1-4.6 5.8L14 17h3v2H7v-2h3l.6-3.2C7.9 13.1 6 10.8 6 8V4Zm-2 1h2v4c-1.4-.2-2.4-1.4-2.4-2.9V6A1 1 0 0 1 4 5Zm14 0h2a1 1 0 0 1 1 1v.1C21 7.6 20 8.8 18.6 9V5Z"/></svg>';
-        case 'compass':
-            return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 9 9 0 0 0-9-9Zm3.6 5.4-1.8 4.9-4.9 1.8 1.8-4.9 4.9-1.8Z"/></svg>';
-        case 'smile':
-            return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 9 9 0 0 0-9-9Zm-3.2 7a1.3 1.3 0 1 1 0 2.6A1.3 1.3 0 0 1 8.8 10Zm6.4 0a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6ZM12 17.5a4.6 4.6 0 0 1-4-2.3h8a4.6 4.6 0 0 1-4 2.3Z"/></svg>';
-        case 'chat':
-            return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-4 4v-4H6a2 2 0 0 1-2-2V5Z"/></svg>';
-        case 'palette':
-            return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18h1.5a2 2 0 0 0 0-4H12a1.5 1.5 0 0 1 0-3h4.5a4.5 4.5 0 0 0 0-9H12Zm-3.5 7.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm3.5-2a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm4 1a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z"/></svg>';
-        case 'puzzle':
-            return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a2.5 2.5 0 0 1 2.5 2.5V7h3.5A1.5 1.5 0 0 1 18 8.5V12h1.5a2.5 2.5 0 0 1 0 5H18v2.5a1.5 1.5 0 0 1-1.5 1.5H13v-1.5a2.5 2.5 0 0 0-5 0V21H5.5A1.5 1.5 0 0 1 4 19.5V16h1.5a2.5 2.5 0 0 0 0-5H4V8.5A1.5 1.5 0 0 1 5.5 7H9V5.5A2.5 2.5 0 0 1 10.5 3Z"/></svg>';
-        case 'brain':
-            return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4a3.5 3.5 0 0 0-3.5 3.5c0 .4.1.8.2 1.1A3.5 3.5 0 0 0 4 12c0 1.2.6 2.3 1.5 2.9-.1.4-.2.8-.2 1.2A3.5 3.5 0 0 0 8.8 19.6c.4.3.9.4 1.4.4H11V4H9Zm4 0v16h.8c.5 0 1-.1 1.4-.4a3.5 3.5 0 0 0 3.5-3.5c0-.4-.1-.8-.2-1.2.9-.6 1.5-1.7 1.5-2.9 0-1.3-.7-2.5-1.7-3.4.1-.3.2-.7.2-1.1A3.5 3.5 0 0 0 15 4h-2Z"/></svg>';
-        case 'home':
-            return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 3.5 11H6v9h5v-5h2v5h5v-9h2.5L12 3.2Z"/></svg>';
-        case 'shield':
-        default:
-            return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 4.8 6v5.7c0 4.8 3.1 9.1 7.2 10.5 4.1-1.4 7.2-5.7 7.2-10.5V6L12 2.8Z"/></svg>';
-    }
-}
-
-function renderCategoryIconContent(category) {
-    const fallbackSvg = getCategoryIconSvg(category.iconType);
-    if (!category.imageSrc) {
-        return fallbackSvg;
-    }
-
-    return `<img src="${category.imageSrc}" alt="${category.title}" loading="lazy">`;
-}
-
-function attachCategoryImageFallbacks(container, category) {
-    if (!category.imageSrc) return;
-    const imgEl = container.querySelector('.idiomquest-category-icon-wrap img');
-    if (!imgEl) return;
-
-    imgEl.addEventListener('error', () => {
-        const wrapEl = imgEl.parentElement;
-        if (wrapEl) {
-            wrapEl.innerHTML = getCategoryIconSvg(category.iconType);
-        }
-    }, { once: true });
-}
-
-function getLockIconSvg() {
-    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10h-1V7a4 4 0 0 0-8 0v3H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-6.8-3a1.8 1.8 0 0 1 3.6 0v3h-3.6V7Zm2.7 9.4v1.8h-1.8v-1.8a1.4 1.4 0 1 1 1.8 0Z"/></svg>';
-}
-
-function getArrowChevronSvg(expanded) {
-    const points = expanded ? '6 14 12 9 18 14' : '6 10 12 15 18 10';
-    return `<svg viewBox="0 0 24 24" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="${points}"/></svg>`;
-}
-
-function getLevelImageSrc(levelNum) {
-    const fromJson = getLevelById(levelNum);
-    if (fromJson && fromJson.image) {
-        return fromJson.image;
-    }
-    if (levelNum >= 1 && levelNum <= 50) {
-        return `./assets/level-${levelNum}.webp`;
-    }
-    return null;
-}
-
-function isCategoryUnlocked(category) {
-    if (category.startLevel === 1) return true;
-    const prevCategoryStart = category.startLevel - 25;
-    if (prevCategoryStart < 1) return true;
-    for (let lvl = prevCategoryStart; lvl < category.startLevel; lvl += 1) {
-        if (!idiomQuestState.completedLevels.includes(lvl)) {
-            return false;
-        }
-    }
-    return true;
-}
-
-function isLevelPlayableNow(category, levelNum) {
-    if (!isCategoryUnlocked(category)) return false;
-    if (idiomQuestState.completedLevels.includes(levelNum)) return false;
-    return levelNum === getStrictCurrentLevelId();
-}
-
-function renderIdiomQuestProgressList() {
-    const listEl = document.getElementById('idiomQuestProgressList');
-    if (!listEl) return;
-
-    listEl.innerHTML = '';
-
-    idiomQuestCategories.forEach((category) => {
-        const unlocked = isCategoryUnlocked(category);
-        category.unlocked = unlocked;
-
-        const card = document.createElement('div');
-        card.className = 'idiomquest-category-card' + (category.expanded ? ' is-expanded' : '');
-        card.dataset.categoryId = category.id;
-
-        const headerBtn = document.createElement('button');
-        headerBtn.type = 'button';
-        headerBtn.className = 'idiomquest-category-header';
-        headerBtn.setAttribute('aria-expanded', String(category.expanded));
-
-        const statusBadgeHtml = unlocked
-            ? getArrowChevronSvg(category.expanded)
-            : getLockIconSvg();
-
-        headerBtn.innerHTML = `
-            <span class="idiomquest-category-icon-wrap">${renderCategoryIconContent(category)}</span>
-            <span class="idiomquest-category-divider" aria-hidden="true"></span>
-            <span class="idiomquest-category-meta">
-                <div class="idiomquest-category-title">${category.title}</div>
-                <div class="idiomquest-category-levels">${category.levelsLabel}</div>
-            </span>
-            <span class="idiomquest-category-status${unlocked ? ' is-arrow-badge' : ''}" aria-hidden="true">${statusBadgeHtml}</span>
-        `;
-
-        attachCategoryImageFallbacks(headerBtn, category);
-
-        headerBtn.addEventListener('click', () => {
-            category.expanded = !category.expanded;
-            renderIdiomQuestProgressList();
-        });
-
-        const slotsGrid = document.createElement('div');
-        slotsGrid.className = 'idiomquest-category-slots';
-
-        for (let i = 0; i < 25; i += 1) {
-            const levelNum = category.startLevel + i;
-            const slotBtn = document.createElement('button');
-            slotBtn.type = 'button';
-            const isCompleted = idiomQuestState.completedLevels.includes(levelNum);
-            const isCurrentPlayable = !isCompleted && isLevelPlayableNow(category, levelNum);
-            const levelImgSrc = getLevelImageSrc(levelNum);
-
-            slotBtn.disabled = !isCurrentPlayable;
-            slotBtn.setAttribute('aria-disabled', String(!isCurrentPlayable));
-
-            slotBtn.className = 'idiomquest-level-slot'
-                + (isCompleted ? ' is-completed' : (isCurrentPlayable ? ' is-unlocked' : ' is-locked'))
-                + (levelImgSrc ? ' has-photo' : '');
-
-            const labelText = isCompleted
-                ? String(levelNum)
-                : (isCurrentPlayable && levelNum === 1 ? 'START' : String(levelNum));
-
-            const lockOverlay = (isCompleted || isCurrentPlayable) ? '' : getLockIconSvg();
-            const photoMarkup = levelImgSrc
-                ? `<img src="${levelImgSrc}" alt="Level ${levelNum}" class="idiomquest-level-slot-img" loading="lazy"><span class="idiomquest-level-slot-scrim" aria-hidden="true"></span>`
-                : '';
-
-            slotBtn.innerHTML = `${photoMarkup}${lockOverlay}<span>${labelText}</span>`;
-
-            if (levelImgSrc) {
-                const imgEl = slotBtn.querySelector('.idiomquest-level-slot-img');
-                if (imgEl) {
-                    imgEl.addEventListener('error', () => {
-                        slotBtn.classList.remove('has-photo');
-                        imgEl.remove();
-                        const scrimEl = slotBtn.querySelector('.idiomquest-level-slot-scrim');
-                        if (scrimEl) scrimEl.remove();
-                    }, { once: true });
-                }
-            }
-
-            if (isCurrentPlayable) {
-                slotBtn.addEventListener('click', () => {
-                    if (idiomQuestState.completedLevels.includes(levelNum)) return;
-                    if (levelNum !== getStrictCurrentLevelId()) return;
-
-                    const matchedLevel = getLevelById(levelNum);
-                    if (!matchedLevel) return;
-
-                    const selectedCat = String(matchedLevel.category || getCategoryIdForLevelId(matchedLevel.id));
-                    syncCategoryRewardsForCategory(selectedCat);
-                    idiomQuestActiveLevelData = matchedLevel;
-                    idiomQuestState.currentLevelId = Number(matchedLevel.id);
-                    saveIdiomQuestState();
-                    openIdiomQuestGameplayScreen('progress', true);
-                });
-            }
-
-            slotsGrid.appendChild(slotBtn);
-        }
-
-        card.appendChild(headerBtn);
-        card.appendChild(slotsGrid);
-        listEl.appendChild(card);
-    });
 }
 
 /* STORE SCREEN ICONS & RENDERING */
@@ -2049,8 +1183,6 @@ function hideAllIdiomQuestLayers() {
         'idiomQuestLogoScreen',
         'idiomQuestLoadingLayer',
         'idiomQuestHomeLayer',
-        'idiomQuestProgressLayer',
-        'idiomQuestRewardsLayer',
         'idiomQuestStoreLayer',
         'idiomQuestGameplayLayer'
     ];
@@ -2058,10 +1190,11 @@ function hideAllIdiomQuestLayers() {
         const el = document.getElementById(id);
         if (el) el.classList.remove('is-active');
     });
-    stopDailyCountdownTimer();
+    hideRewards();
     hideLevelComplete();
     hideWheel();
     hideSettings();
+    hideProgress();
 }
 
 function showIdiomQuestHomeScreen() {
@@ -2097,14 +1230,8 @@ function closeIdiomQuestSettingsScreen() {
 
 function openIdiomQuestProgressScreen(fromScreen) {
     idiomQuestPreviousScreen = fromScreen || 'home';
-    const progressLayer = document.getElementById('idiomQuestProgressLayer');
-    const progressList = document.getElementById('idiomQuestProgressList');
-
-    renderIdiomQuestProgressList();
-    if (progressList) progressList.scrollTop = 0;
-
     hideAllIdiomQuestLayers();
-    if (progressLayer) progressLayer.classList.add('is-active');
+    showProgress();
 }
 
 function closeIdiomQuestProgressScreen() {
@@ -2113,16 +1240,9 @@ function closeIdiomQuestProgressScreen() {
 
 function openIdiomQuestRewardsScreen(fromScreen) {
     idiomQuestPreviousScreen = fromScreen || 'home';
-    const rewardsLayer = document.getElementById('idiomQuestRewardsLayer');
-    const rewardsList = document.getElementById('idiomQuestRewardsList');
-
-    updateIdiomQuestCoins();
-    renderIdiomQuestRewardsList();
-    if (rewardsList) rewardsList.scrollTop = 0;
-
     hideAllIdiomQuestLayers();
-    if (rewardsLayer) rewardsLayer.classList.add('is-active');
-    startDailyCountdownTimer();
+    updateIdiomQuestCoins();
+    showRewards();
 }
 
 function closeIdiomQuestRewardsScreen() {
@@ -2210,10 +1330,18 @@ function startIdiomQuestSequence() {
 /* EVENT WIRING */
 function initIdiomQuestMenu() {
     lockIdiomQuestPortrait();
-    syncDailyPlayState();
+    syncDailyPlayState(idiomQuestState);
     saveIdiomQuestState();
     updateIdiomQuestCoins();
     loadLevelsFromJson();
+
+    initRewards({
+        getState: () => idiomQuestState,
+        getCategoryMeta: (categoryId) => getCategoryMeta(categoryId),
+        onCoinsChange: () => updateIdiomQuestCoins(),
+        onSave: () => saveIdiomQuestState(),
+        onClose: () => closeIdiomQuestRewardsScreen()
+    });
 
     initWheel({
         getState: () => idiomQuestState,
@@ -2263,12 +1391,33 @@ function initIdiomQuestMenu() {
         }
     });
 
+    initProgress({
+        getState: () => idiomQuestState,
+        getStrictCurrentLevelId: () => getStrictCurrentLevelId(),
+        getLevelById: (id) => getLevelById(id),
+        onSelectLevel: (levelNum) => {
+            if (idiomQuestState.completedLevels.includes(levelNum)) return;
+            if (levelNum !== getStrictCurrentLevelId()) return;
+
+            const matchedLevel = getLevelById(levelNum);
+            if (!matchedLevel) return;
+
+            const selectedCat = String(matchedLevel.category || getCategoryIdForLevelId(matchedLevel.id));
+            syncCategoryRewardsForCategory(selectedCat, idiomQuestState);
+            idiomQuestActiveLevelData = matchedLevel;
+            idiomQuestState.currentLevelId = Number(matchedLevel.id);
+            saveIdiomQuestState();
+            openIdiomQuestGameplayScreen('progress', true);
+        },
+        onClose: () => {
+            closeIdiomQuestProgressScreen();
+        }
+    });
+
     const playBtn = document.getElementById('idiomQuestPlayBtn');
     const settingsBtn = document.getElementById('idiomQuestSettingsBtn');
     const statsBtn = document.getElementById('idiomQuestStatsBtn');
-    const closeProgressBtn = document.getElementById('idiomQuestCloseProgressBtn');
     const giftBtn = document.getElementById('idiomQuestGiftBtn');
-    const closeRewardsBtn = document.getElementById('idiomQuestCloseRewardsBtn');
     const storeBtn = document.getElementById('idiomQuestStoreBtn');
     const closeStoreBtn = document.getElementById('idiomQuestCloseStoreBtn');
     const gameplayHomeBtn = document.getElementById('idiomQuestGameplayHomeBtn');
@@ -2294,21 +1443,9 @@ function initIdiomQuestMenu() {
         });
     }
 
-    if (closeProgressBtn) {
-        closeProgressBtn.addEventListener('click', () => {
-            closeIdiomQuestProgressScreen();
-        });
-    }
-
     if (giftBtn) {
         giftBtn.addEventListener('click', () => {
             openIdiomQuestRewardsScreen('home');
-        });
-    }
-
-    if (closeRewardsBtn) {
-        closeRewardsBtn.addEventListener('click', () => {
-            closeIdiomQuestRewardsScreen();
         });
     }
 
