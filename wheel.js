@@ -107,8 +107,8 @@ function injectWheelStyles() {
             position: absolute;
             right: 16px;
             bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px));
-            width: clamp(68px, 18vw, 90px);
-            height: clamp(68px, 18vw, 90px);
+            width: clamp(51px, 13.5vw, 67.5px);
+            height: clamp(51px, 13.5vw, 67.5px);
             padding: 0;
             border: none;
             background: transparent;
