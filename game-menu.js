@@ -9,6 +9,7 @@ import { initRewards, showRewards, hideRewards, renderRewards, createDefaultRewa
 
 const IDIOM_QUEST_STORAGE_KEY = 'idiomquest_save_v1';
 const IDIOM_QUEST_LEVELS_URL = './level.json';
+const IDIOM_QUEST_IQ_URL = './iq-challenges.json';
 
 const idiomQuestDefaultState = {
     coins: 1200,
@@ -21,6 +22,13 @@ const idiomQuestDefaultState = {
     language: 'English'
 };
 
+function createDefaultIqState() {
+    return {
+        currentIqId: 1,
+        lastCompletedDate: null
+    };
+}
+
 function createFreshIdiomQuestState() {
     return {
         coins: idiomQuestDefaultState.coins,
@@ -31,13 +39,38 @@ function createFreshIdiomQuestState() {
         musicEnabled: idiomQuestDefaultState.musicEnabled,
         soundEnabled: idiomQuestDefaultState.soundEnabled,
         language: idiomQuestDefaultState.language,
-        rewards: createDefaultRewardsState()
+        rewards: createDefaultRewardsState(),
+        iqChallenge: createDefaultIqState()
     };
 }
 
 let idiomQuestPreviousScreen = 'home';
 let idiomQuestLevelsList = [];
+let idiomQuestIqList = [];
 let idiomQuestActiveLevelData = null;
+let idiomQuestIsIqMode = false;
+let iqCountdownTimerId = null;
+
+function getLocalCalendarDateKey(dateObj = new Date()) {
+    const year = dateObj.getFullYear();
+    const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const day = String(dateObj.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
+function getTimeUntilLocalMidnightText(now = new Date()) {
+    const nextMidnight = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + 1,
+        0, 0, 0, 0
+    );
+    const diffMs = Math.max(0, nextMidnight.getTime() - now.getTime());
+    const totalMinutes = Math.ceil(diffMs / 60000);
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    return `${hours}h ${String(minutes).padStart(2, '0')}m`;
+}
 
 function getStrictSequentialNextLevelId(completedList) {
     const completedSet = new Set(Array.isArray(completedList) ? completedList : []);
@@ -64,6 +97,14 @@ function loadIdiomQuestState() {
             : [];
         const currentLevelId = getStrictSequentialNextLevelId(completedLevels);
 
+        const savedIq = parsed.iqChallenge && typeof parsed.iqChallenge === 'object' ? parsed.iqChallenge : {};
+        const iqChallenge = {
+            currentIqId: Math.max(1, Number(savedIq.currentIqId) || 1),
+            lastCompletedDate: typeof savedIq.lastCompletedDate === 'string' && savedIq.lastCompletedDate
+                ? savedIq.lastCompletedDate
+                : null
+        };
+
         return {
             coins: typeof parsed.coins === 'number' ? parsed.coins : idiomQuestDefaultState.coins,
             hints: typeof parsed.hints === 'number' ? parsed.hints : idiomQuestDefaultState.hints,
@@ -75,7 +116,8 @@ function loadIdiomQuestState() {
             language: typeof parsed.language === 'string' && parsed.language.trim()
                 ? parsed.language
                 : idiomQuestDefaultState.language,
-            rewards: mergeRewardsState(parsed.rewards, getCategoryIdForLevelId(currentLevelId))
+            rewards: mergeRewardsState(parsed.rewards, getCategoryIdForLevelId(currentLevelId)),
+            iqChallenge
         };
     } catch (error) {
         console.error('idiomQuest: Could not load saved game state.', error);
@@ -111,10 +153,68 @@ function saveIdiomQuestState() {
             musicEnabled: idiomQuestState.musicEnabled,
             soundEnabled: idiomQuestState.soundEnabled,
             language: idiomQuestState.language,
-            rewards: serializeRewardsState(idiomQuestState.rewards)
+            rewards: serializeRewardsState(idiomQuestState.rewards),
+            iqChallenge: {
+                currentIqId: idiomQuestState.iqChallenge.currentIqId,
+                lastCompletedDate: idiomQuestState.iqChallenge.lastCompletedDate
+            }
         }));
     } catch (error) {
         console.error('idiomQuest: Could not save game state.', error);
+    }
+}
+
+/* IQ CHALLENGE HELPERS */
+function getIqPuzzleById(iqId) {
+    const numId = Number(iqId);
+    return idiomQuestIqList.find((lvl) => Number(lvl.id) === numId) || null;
+}
+
+function isIqChallengeSolvedToday() {
+    return idiomQuestState.iqChallenge.lastCompletedDate === getLocalCalendarDateKey();
+}
+
+function hasMoreIqChallenges() {
+    if (idiomQuestIqList.length === 0) return false;
+    return Boolean(getIqPuzzleById(idiomQuestState.iqChallenge.currentIqId));
+}
+
+function syncIqButtonUi() {
+    const iqBtn = document.getElementById('idiomQuestIqBtn');
+    const iqLabel = document.getElementById('idiomQuestIqBtnLabel');
+    if (!iqBtn || !iqLabel) return;
+
+    const solvedToday = isIqChallengeSolvedToday();
+    const available = hasMoreIqChallenges();
+
+    if (solvedToday) {
+        iqBtn.disabled = true;
+        iqLabel.textContent = `NEXT: ${getTimeUntilLocalMidnightText()}`;
+    } else if (!available) {
+        iqBtn.disabled = true;
+        iqLabel.textContent = 'IQ COMPLETED';
+    } else {
+        iqBtn.disabled = false;
+        iqLabel.textContent = 'IQ CHALLENGE';
+    }
+}
+
+function startIqCountdownTimer() {
+    stopIqCountdownTimer();
+    iqCountdownTimerId = setInterval(() => {
+        const homeLayer = document.getElementById('idiomQuestHomeLayer');
+        if (!homeLayer || !homeLayer.classList.contains('is-active')) {
+            stopIqCountdownTimer();
+            return;
+        }
+        syncIqButtonUi();
+    }, 15000);
+}
+
+function stopIqCountdownTimer() {
+    if (iqCountdownTimerId) {
+        clearInterval(iqCountdownTimerId);
+        iqCountdownTimerId = null;
     }
 }
 
@@ -122,6 +222,7 @@ function saveIdiomQuestState() {
 function resetIdiomQuestAccountCompletely() {
     resetGameplayState();
     stopDailyCountdownTimer();
+    stopIqCountdownTimer();
     hideLevelComplete();
     resetWheelState();
     resetGtState();
@@ -142,8 +243,10 @@ function resetIdiomQuestAccountCompletely() {
     idiomQuestState.soundEnabled = freshState.soundEnabled;
     idiomQuestState.language = freshState.language;
     idiomQuestState.rewards = freshState.rewards;
+    idiomQuestState.iqChallenge = freshState.iqChallenge;
 
     idiomQuestPreviousScreen = 'home';
+    idiomQuestIsIqMode = false;
 
     if (idiomQuestLevelsList.length > 0) {
         idiomQuestActiveLevelData = getLevelById(1) || idiomQuestLevelsList[0];
@@ -154,6 +257,7 @@ function resetIdiomQuestAccountCompletely() {
     syncDailyPlayState(idiomQuestState);
     updateIdiomQuestCoins();
     syncSettingsUi();
+    syncIqButtonUi();
     resetProgressState();
     renderRewards();
     renderStoreList();
@@ -179,7 +283,7 @@ function updateIdiomQuestCoins() {
     syncGtVisibility();
 }
 
-/* LEVEL DATA LOADER */
+/* LEVEL DATA LOADERS */
 function getLevelById(levelId) {
     const numId = Number(levelId);
     return idiomQuestLevelsList.find((lvl) => Number(lvl.id) === numId) || null;
@@ -210,8 +314,25 @@ async function loadLevelsFromJson() {
     }
 }
 
+async function loadIqChallengesFromJson() {
+    try {
+        const response = await fetch(IDIOM_QUEST_IQ_URL, { cache: 'no-store' });
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+        const payload = await response.json();
+        const iqList = Array.isArray(payload.levels) ? payload.levels : [];
+        idiomQuestIqList = iqList;
+    } catch (error) {
+        console.error('idiomQuest: Failed to load iq-challenges.json.', error);
+        idiomQuestIqList = [];
+    }
+    syncIqButtonUi();
+}
+
 /* SCREEN SWITCHING */
 function hideAllIdiomQuestLayers() {
+    stopIqCountdownTimer();
     const layers = [
         'idiomQuestLogoScreen',
         'idiomQuestLoadingLayer',
@@ -235,11 +356,14 @@ function showIdiomQuestHomeScreen() {
     const bgImg = document.getElementById('idiomQuestBgImg');
     const homeLayer = document.getElementById('idiomQuestHomeLayer');
 
+    idiomQuestIsIqMode = false;
     hideAllIdiomQuestLayers();
     if (bgImg) bgImg.classList.add('is-active');
     if (homeLayer) homeLayer.classList.add('is-active');
     syncWheelVisibility();
     syncGtVisibility();
+    syncIqButtonUi();
+    startIqCountdownTimer();
 }
 
 function openIdiomQuestSettingsScreen(fromScreen) {
@@ -297,6 +421,7 @@ function closeIdiomQuestStoreScreen() {
 
 function openIdiomQuestGameplayScreen(fromScreen, shouldReloadLevel = true) {
     idiomQuestPreviousScreen = fromScreen || 'home';
+    idiomQuestIsIqMode = false;
 
     const strictCurrentId = getStrictCurrentLevelId();
     const strictLevelData = getLevelById(strictCurrentId) || idiomQuestLevelsList[0] || null;
@@ -309,6 +434,28 @@ function openIdiomQuestGameplayScreen(fromScreen, shouldReloadLevel = true) {
         renderActiveGameplayLevel();
     }
 
+    hideAllIdiomQuestLayers();
+    showGameplay();
+}
+
+function openIdiomQuestIqChallenge() {
+    if (isIqChallengeSolvedToday()) {
+        syncIqButtonUi();
+        return;
+    }
+
+    const iqData = getIqPuzzleById(idiomQuestState.iqChallenge.currentIqId);
+    if (!iqData) {
+        syncIqButtonUi();
+        return;
+    }
+
+    idiomQuestPreviousScreen = 'home';
+    idiomQuestIsIqMode = true;
+    idiomQuestActiveLevelData = iqData;
+
+    updateIdiomQuestCoins();
+    renderActiveGameplayLevel();
     hideAllIdiomQuestLayers();
     showGameplay();
 }
@@ -362,10 +509,12 @@ function initIdiomQuestMenu() {
     saveIdiomQuestState();
     updateIdiomQuestCoins();
     loadLevelsFromJson();
+    loadIqChallengesFromJson();
 
     initGameplay({
         getState: () => idiomQuestState,
         getActiveLevelData: () => idiomQuestActiveLevelData,
+        isIqChallengeMode: () => idiomQuestIsIqMode,
         getCategoryIdForLevelId: (id) => getCategoryIdForLevelId(id),
         getCategoryMeta: (categoryId) => getCategoryMeta(categoryId),
         getStrictCurrentLevelId: () => getStrictCurrentLevelId(),
@@ -376,6 +525,13 @@ function initIdiomQuestMenu() {
         onRecordLevelCompletion: (categoryId, isFirstTimeLevelWin, noAssistUsed) => {
             recordLevelCompletionForRewards(categoryId, isFirstTimeLevelWin, noAssistUsed, idiomQuestState);
             recordLevelCompletionForGt(isFirstTimeLevelWin);
+        },
+        onIqChallengeComplete: () => {
+            idiomQuestState.iqChallenge.lastCompletedDate = getLocalCalendarDateKey();
+            idiomQuestState.iqChallenge.currentIqId += 1;
+            recordLevelCompletionForGt(true);
+            saveIdiomQuestState();
+            showIdiomQuestHomeScreen();
         },
         onCoinsChange: () => updateIdiomQuestCoins(),
         onSave: () => saveIdiomQuestState(),
@@ -525,6 +681,7 @@ function initIdiomQuestMenu() {
     });
 
     const playBtn = document.getElementById('idiomQuestPlayBtn');
+    const iqBtn = document.getElementById('idiomQuestIqBtn');
     const settingsBtn = document.getElementById('idiomQuestSettingsBtn');
     const statsBtn = document.getElementById('idiomQuestStatsBtn');
     const giftBtn = document.getElementById('idiomQuestGiftBtn');
@@ -533,6 +690,12 @@ function initIdiomQuestMenu() {
     if (playBtn) {
         playBtn.addEventListener('click', () => {
             openIdiomQuestGameplayScreen('home', true);
+        });
+    }
+
+    if (iqBtn) {
+        iqBtn.addEventListener('click', () => {
+            openIdiomQuestIqChallenge();
         });
     }
 
