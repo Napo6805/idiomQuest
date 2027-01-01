@@ -399,6 +399,10 @@ function injectGtStyles() {
             display: block;
         }
 
+        #idiomQuestGtNode1 img {
+            transform: scale(1.65);
+        }
+
         .idiomquest-gt-check {
             position: absolute;
             right: -5px;
@@ -518,8 +522,10 @@ function injectGtStyles() {
         .idiomquest-gt-ad-icon {
             position: relative;
             z-index: 1;
-            width: 22px;
-            height: 22px;
+            width: 28px;
+            height: 28px;
+            margin-left: -10px;
+            margin-right: 2px;
             flex-shrink: 0;
             object-fit: contain;
             display: block;
