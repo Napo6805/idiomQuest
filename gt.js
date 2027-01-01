@@ -176,7 +176,7 @@ function injectGtStyles() {
         }
 
         .idiomquest-gt-mini-label {
-            margin-top: -10px;
+            margin-top: 2px;
             color: #ffffff;
             font-size: clamp(1rem, 3.8vw, 1.32rem);
             font-weight: 900;
@@ -346,7 +346,7 @@ function injectGtStyles() {
             position: relative;
             z-index: 1;
             width: 100%;
-            padding: 6px 4px 10px;
+            padding: 6px 2px 10px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -355,8 +355,8 @@ function injectGtStyles() {
         .idiomquest-gt-pipe {
             position: absolute;
             top: 50%;
-            left: 24px;
-            right: 24px;
+            left: 18px;
+            right: 18px;
             height: 10px;
             transform: translateY(-50%);
             border-radius: 999px;
@@ -377,9 +377,9 @@ function injectGtStyles() {
         .idiomquest-gt-node {
             position: relative;
             z-index: 1;
-            width: 48px;
-            height: 48px;
-            border-radius: 14px;
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
             border: 2px solid #78c9f5;
             background: linear-gradient(145deg, rgba(255, 255, 255, 0.98), rgba(220, 240, 255, 0.94));
             box-shadow:
@@ -388,7 +388,7 @@ function injectGtStyles() {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            padding: 7px;
+            padding: 5px;
             flex-shrink: 0;
         }
 
@@ -401,10 +401,10 @@ function injectGtStyles() {
 
         .idiomquest-gt-check {
             position: absolute;
-            right: -6px;
-            bottom: -6px;
-            width: 20px;
-            height: 20px;
+            right: -5px;
+            bottom: -5px;
+            width: 18px;
+            height: 18px;
             border-radius: 50%;
             border: 1.5px solid #ffffff;
             background: linear-gradient(160deg, #4ae064, #14a635);
@@ -419,8 +419,8 @@ function injectGtStyles() {
         }
 
         .idiomquest-gt-check svg {
-            width: 12px;
-            height: 12px;
+            width: 11px;
+            height: 11px;
             stroke: #ffffff;
             stroke-width: 3.2;
             stroke-linecap: round;
@@ -521,7 +521,8 @@ function injectGtStyles() {
             width: 22px;
             height: 22px;
             flex-shrink: 0;
-            fill: #ffffff;
+            object-fit: contain;
+            display: block;
         }
 
         .idiomquest-gt-btn-sep {
@@ -546,10 +547,6 @@ function injectGtStyles() {
 
 function getCheckSvg() {
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="5 13 10 18 19 7"/></svg>';
-}
-
-function getAdClapperSvg() {
-    return '<svg class="idiomquest-gt-ad-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Zm0 2v10h16V8H4Zm6 2 5 3-5 3v-6Z"/></svg>';
 }
 
 function buildGtElements() {
@@ -629,7 +626,7 @@ function buildGtElements() {
                 <div class="idiomquest-gt-bottom-row">
                     <div class="idiomquest-gt-timer" id="idiomQuestGtTimer">End in | 24h 00m</div>
                     <button type="button" class="idiomquest-gt-boost-btn" id="idiomQuestGtBoostBtn">
-                        ${getAdClapperSvg()}
+                        <img src="./assets/ad.webp" alt="" class="idiomquest-gt-ad-icon" aria-hidden="true">
                         <span class="idiomquest-gt-btn-sep" aria-hidden="true"></span>
                         <span class="idiomquest-gt-btn-label" id="idiomQuestGtBoostLabel">Boost × 2</span>
                     </button>
@@ -700,9 +697,9 @@ function refreshGtUi() {
         } else if (isComplete) {
             statusEl.textContent = 'All daily gifts claimed!';
         } else if (gtDailyState.boostArmed) {
-            statusEl.textContent = `Boost ×2 ready! (${gtDailyState.progress}/${MAX_PROGRESS})`;
+            statusEl.textContent = 'Boost ×2 ready!';
         } else {
-            statusEl.textContent = `Progress: ${gtDailyState.progress}/${MAX_PROGRESS} levels`;
+            statusEl.textContent = '';
         }
     }
 
