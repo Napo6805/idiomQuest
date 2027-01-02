@@ -353,23 +353,19 @@ function injectGtStyles() {
         }
 
         .idiomquest-gt-pipe {
-            position: absolute;
-            top: 50%;
-            left: 18px;
-            right: 18px;
+            flex: 1;
             height: 10px;
-            transform: translateY(-50%);
-            border-radius: 999px;
-            border: 1.5px solid #9ce2ff;
+            border-top: 1.5px solid #9ce2ff;
+            border-bottom: 1.5px solid #9ce2ff;
             background: rgba(214, 237, 255, 0.9);
             overflow: hidden;
+            position: relative;
             z-index: 0;
         }
 
         .idiomquest-gt-pipe-fill {
             height: 100%;
             width: 0%;
-            border-radius: 999px;
             background: linear-gradient(90deg, #58c4ff 0%, #168bea 55%, #0657b8 100%);
             transition: width 0.35s ease;
         }
@@ -607,13 +603,13 @@ function buildGtElements() {
                 <div class="idiomquest-gt-divider" aria-hidden="true"></div>
 
                 <div class="idiomquest-gt-track-wrap" aria-label="Gift Trail Progress">
-                    <div class="idiomquest-gt-pipe">
-                        <div class="idiomquest-gt-pipe-fill" id="idiomQuestGtPipeFill"></div>
-                    </div>
-
                     <div class="idiomquest-gt-node is-checked" id="idiomQuestGtNode0" title="Start">
                         <img src="./assets/flag.webp" alt="Start">
                         <span class="idiomquest-gt-check">${getCheckSvg()}</span>
+                    </div>
+
+                    <div class="idiomquest-gt-pipe" aria-hidden="true">
+                        <div class="idiomquest-gt-pipe-fill" id="idiomQuestGtPipeFill1"></div>
                     </div>
 
                     <div class="idiomquest-gt-node" id="idiomQuestGtNode1" title="Coins Reward">
@@ -621,9 +617,17 @@ function buildGtElements() {
                         <span class="idiomquest-gt-check">${getCheckSvg()}</span>
                     </div>
 
+                    <div class="idiomquest-gt-pipe" aria-hidden="true">
+                        <div class="idiomquest-gt-pipe-fill" id="idiomQuestGtPipeFill2"></div>
+                    </div>
+
                     <div class="idiomquest-gt-node" id="idiomQuestGtNode2" title="Reveal Reward">
                         <img src="./assets/reveals.webp" alt="Reveal">
                         <span class="idiomquest-gt-check">${getCheckSvg()}</span>
+                    </div>
+
+                    <div class="idiomquest-gt-pipe" aria-hidden="true">
+                        <div class="idiomquest-gt-pipe-fill" id="idiomQuestGtPipeFill3"></div>
                     </div>
 
                     <div class="idiomquest-gt-node" id="idiomQuestGtNode3" title="Hint Reward">
@@ -682,18 +686,20 @@ function buildGtElements() {
 function refreshGtUi() {
     syncGtDailyState();
 
-    const pipeFillEl = document.getElementById('idiomQuestGtPipeFill');
     const timerEl = document.getElementById('idiomQuestGtTimer');
     const statusEl = document.getElementById('idiomQuestGtStatus');
     const boostBtn = document.getElementById('idiomQuestGtBoostBtn');
     const boostLabel = document.getElementById('idiomQuestGtBoostLabel');
 
-    const percent = Math.max(0, Math.min(100, (gtDailyState.progress / MAX_PROGRESS) * 100));
-    if (pipeFillEl) {
-        pipeFillEl.style.width = `${percent}%`;
-    }
-
     for (let stop = 1; stop <= TOTAL_STOPS; stop += 1) {
+        const segStart = (stop - 1) * LEVELS_PER_STOP;
+        const segProgress = Math.max(0, Math.min(LEVELS_PER_STOP, gtDailyState.progress - segStart));
+        const segPercent = (segProgress / LEVELS_PER_STOP) * 100;
+        const pipeFillEl = document.getElementById(`idiomQuestGtPipeFill${stop}`);
+        if (pipeFillEl) {
+            pipeFillEl.style.width = `${segPercent}%`;
+        }
+
         const nodeEl = document.getElementById(`idiomQuestGtNode${stop}`);
         if (nodeEl) {
             nodeEl.classList.toggle('is-checked', gtDailyState.claimedStops.includes(stop));
