@@ -19,8 +19,6 @@
             --deep-blue: #06458f;
             --light-blue: #72cafa;
             --gold: #ffd65a;
-            --glass-white: rgba(255, 255, 255, 0.83);
-            --glass-blue: rgba(226, 243, 255, 0.76);
         }
 
         html, body {
@@ -261,7 +259,7 @@
             text-shadow: 0 1px 1px rgba(255, 255, 255, 0.8);
         }
 
-        /* SETTINGS & HOME ICON BUTTON */
+        /* SETTINGS ICON BUTTON */
         .idiomquest-settings-btn {
             position: relative;
             width: clamp(44px, 5.8vw, 62px);
@@ -300,50 +298,6 @@
             width: 58%;
             height: 58%;
             fill: #0753a5;
-            filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.7));
-        }
-
-        /* SHARED CLOSE BUTTON */
-        .idiomquest-close-btn {
-            position: relative;
-            width: clamp(44px, 5.8vw, 62px);
-            height: clamp(44px, 5.8vw, 62px);
-            border-radius: 50%;
-            border: 2px solid rgba(255, 255, 255, 0.98);
-            background: radial-gradient(circle at 35% 25%, rgba(255, 255, 255, 0.98), rgba(222, 242, 255, 0.90) 65%, rgba(166, 215, 248, 0.85));
-            color: var(--deep-blue);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow:
-                0 5px 13px rgba(20, 73, 130, 0.20),
-                inset 0 2px 5px rgba(255, 255, 255, 0.95),
-                inset 0 -2px 4px rgba(75, 151, 214, 0.22);
-            cursor: pointer;
-            transition: transform 0.12s ease;
-        }
-
-        .idiomquest-close-btn::after {
-            content: "";
-            position: absolute;
-            inset: 4px;
-            border: 1px solid rgba(255, 255, 255, 0.78);
-            border-radius: 50%;
-            pointer-events: none;
-        }
-
-        .idiomquest-close-btn:active {
-            transform: scale(0.93);
-        }
-
-        .idiomquest-close-btn svg {
-            position: relative;
-            z-index: 1;
-            width: 46%;
-            height: 46%;
-            stroke: #0753a5;
-            stroke-width: 3.2;
-            stroke-linecap: round;
             filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.7));
         }
 
@@ -426,7 +380,7 @@
             filter: brightness(0.96);
         }
 
-        /* IQ CHALLENGE BUTTON (SAME SIZE/SHAPE AS PLAY, SETTINGS ORB GLASS DESIGN) */
+        /* IQ CHALLENGE BUTTON */
         .idiomquest-iq-btn {
             position: absolute;
             top: 70%;
@@ -617,6 +571,7 @@
         </div>
     </div>
 
-    <script type="module" src="./game-menu.js"></script>
+    <!-- Note: type="module" isn't even needed until other JS files are imported -->
+    <script src="./game-menu.js"></script>
 </body>
 </html>
