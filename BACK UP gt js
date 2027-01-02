@@ -144,7 +144,7 @@ function injectGtStyles() {
             position: absolute;
             left: 16px;
             bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px));
-            width: clamp(68px, 18vw, 90px);
+            width: clamp(51px, 13.5vw, 67.5px);
             padding: 0;
             border: none;
             background: transparent;
@@ -178,7 +178,7 @@ function injectGtStyles() {
         .idiomquest-gt-mini-label {
             margin-top: 2px;
             color: #ffffff;
-            font-size: clamp(1rem, 3.8vw, 1.32rem);
+            font-size: clamp(0.75rem, 2.85vw, 0.99rem);
             font-weight: 900;
             letter-spacing: 0.08em;
             line-height: 1;
