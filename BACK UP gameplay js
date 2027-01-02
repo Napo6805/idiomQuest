@@ -115,14 +115,11 @@ function injectGameplayStyles() {
             position: relative;
             width: min(86vw, 310px);
             aspect-ratio: 3 / 2;
-            border-radius: 22px;
-            border: 1.5px solid #78c9f5;
-            background: linear-gradient(145deg, rgba(255, 255, 255, 0.94), rgba(225, 242, 255, 0.86));
-            box-shadow:
-                0 5px 12px rgba(14, 75, 132, 0.16),
-                inset 0 2px 4px rgba(255, 255, 255, 0.95),
-                inset 0 -2px 4px rgba(100, 174, 224, 0.18);
-            padding: 6px;
+            border-radius: 0;
+            border: none;
+            background: transparent;
+            box-shadow: none;
+            padding: 0;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -130,22 +127,13 @@ function injectGameplayStyles() {
             flex-shrink: 0;
         }
 
-        .idiomquest-puzzle-photo-frame::after {
-            content: "";
-            position: absolute;
-            inset: 3px;
-            border: 1px solid rgba(255, 255, 255, 0.82);
-            border-radius: 19px;
-            pointer-events: none;
-        }
-
         .idiomquest-puzzle-photo-img {
             position: relative;
             z-index: 1;
             width: 100%;
             height: 100%;
-            object-fit: contain;
-            border-radius: 16px;
+            object-fit: cover;
+            border-radius: 0;
             display: block;
         }
 
