@@ -7,12 +7,14 @@ const IDIOM_QUEST_REVEAL_COST = 200;
 let callbacks = {
     getState: null,
     getActiveLevelData: null,
+    isIqChallengeMode: null,
     getCategoryIdForLevelId: null,
     getCategoryMeta: null,
     getStrictCurrentLevelId: null,
     getLevelById: null,
     onSyncCategoryRewards: null,
     onRecordLevelCompletion: null,
+    onIqChallengeComplete: null,
     onCoinsChange: null,
     onSave: null,
     onLevelComplete: null,
@@ -1008,8 +1010,30 @@ function completeCurrentLevel() {
     gs.isLevelComplete = true;
     refreshGameplayBoxesUi();
 
-    const levelNum = Number(data.id) || 1;
     const earnedCoins = typeof data.rewardCoins === 'number' ? data.rewardCoins : 25;
+    const isIqMode = typeof callbacks.isIqChallengeMode === 'function' && callbacks.isIqChallengeMode();
+
+    /* IQ CHALLENGE MODE: NO LEVEL-COMPLETE SCREEN, NO REWARDS.JS, NO NORMAL LEVEL PROGRESS */
+    if (isIqMode) {
+        state.coins += earnedCoins;
+        if (typeof callbacks.onCoinsChange === 'function') callbacks.onCoinsChange();
+
+        if (gs.completeTimerId) {
+            clearTimeout(gs.completeTimerId);
+        }
+
+        gs.completeTimerId = setTimeout(() => {
+            if (typeof callbacks.onIqChallengeComplete === 'function') {
+                callbacks.onIqChallengeComplete({ earnedCoins, levelData: data });
+            } else if (typeof callbacks.onHome === 'function') {
+                callbacks.onHome();
+            }
+        }, 400);
+        return;
+    }
+
+    /* NORMAL GAMEPLAY MODE */
+    const levelNum = Number(data.id) || 1;
     const categoryId = String(
         data.category
         || (typeof callbacks.getCategoryIdForLevelId === 'function'
@@ -1198,14 +1222,17 @@ export function renderActiveGameplayLevel() {
         return;
     }
 
-    const levelCategory = String(
-        data.category
-        || (typeof callbacks.getCategoryIdForLevelId === 'function'
-            ? callbacks.getCategoryIdForLevelId(data.id)
-            : 'animals')
-    );
-    if (typeof callbacks.onSyncCategoryRewards === 'function') {
-        callbacks.onSyncCategoryRewards(levelCategory);
+    const isIqMode = typeof callbacks.isIqChallengeMode === 'function' && callbacks.isIqChallengeMode();
+    if (!isIqMode) {
+        const levelCategory = String(
+            data.category
+            || (typeof callbacks.getCategoryIdForLevelId === 'function'
+                ? callbacks.getCategoryIdForLevelId(data.id)
+                : 'animals')
+        );
+        if (typeof callbacks.onSyncCategoryRewards === 'function') {
+            callbacks.onSyncCategoryRewards(levelCategory);
+        }
     }
 
     resetGameplayState();
@@ -1213,7 +1240,7 @@ export function renderActiveGameplayLevel() {
     const photoImgEl = document.getElementById('idiomQuestPuzzlePhotoImg');
     if (photoImgEl && data.image) {
         photoImgEl.src = data.image;
-        photoImgEl.alt = `Level ${data.id} Idiom Clue`;
+        photoImgEl.alt = isIqMode ? `IQ Challenge ${data.id} Clue` : `Level ${data.id} Idiom Clue`;
     }
 
     const words = String(data.answer || '')
@@ -1339,12 +1366,14 @@ function ensureInitialized() {
 export function initGameplay({
     getState = null,
     getActiveLevelData = null,
+    isIqChallengeMode = null,
     getCategoryIdForLevelId = null,
     getCategoryMeta = null,
     getStrictCurrentLevelId = null,
     getLevelById = null,
     onSyncCategoryRewards = null,
     onRecordLevelCompletion = null,
+    onIqChallengeComplete = null,
     onCoinsChange = null,
     onSave = null,
     onLevelComplete = null,
@@ -1352,12 +1381,14 @@ export function initGameplay({
 } = {}) {
     callbacks.getState = getState;
     callbacks.getActiveLevelData = getActiveLevelData;
+    callbacks.isIqChallengeMode = isIqChallengeMode;
     callbacks.getCategoryIdForLevelId = getCategoryIdForLevelId;
     callbacks.getCategoryMeta = getCategoryMeta;
     callbacks.getStrictCurrentLevelId = getStrictCurrentLevelId;
     callbacks.getLevelById = getLevelById;
     callbacks.onSyncCategoryRewards = onSyncCategoryRewards;
     callbacks.onRecordLevelCompletion = onRecordLevelCompletion;
+    callbacks.onIqChallengeComplete = onIqChallengeComplete;
     callbacks.onCoinsChange = onCoinsChange;
     callbacks.onSave = onSave;
     callbacks.onLevelComplete = onLevelComplete;
