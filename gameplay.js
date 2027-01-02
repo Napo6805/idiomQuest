@@ -4,6 +4,10 @@ const LAYER_ID = 'idiomQuestGameplayLayer';
 const IDIOM_QUEST_HINT_COST = 100;
 const IDIOM_QUEST_REVEAL_COST = 200;
 
+const PHOTO_INTRO_HOLD_MS = 1200;
+const PHOTO_INTRO_FLY_MS = 340;
+const PHOTO_INTRO_IMPACT_MS = 220;
+
 let callbacks = {
     getState: null,
     getActiveLevelData: null,
@@ -36,8 +40,12 @@ let idiomQuestGameplayState = {
     isCheckingWrong: false,
     isLevelComplete: false,
     isRevealSelecting: false,
+    isPhotoIntroPlaying: false,
     wrongTimerId: null,
-    completeTimerId: null
+    completeTimerId: null,
+    introHoldTimerId: null,
+    introFlyTimerId: null,
+    introImpactTimerId: null
 };
 
 function injectGameplayStyles() {
@@ -123,8 +131,9 @@ function injectGameplayStyles() {
             display: flex;
             align-items: center;
             justify-content: center;
-            overflow: hidden;
+            overflow: visible;
             flex-shrink: 0;
+            z-index: 31;
         }
 
         .idiomquest-puzzle-photo-img {
@@ -135,6 +144,51 @@ function injectGameplayStyles() {
             object-fit: cover;
             border-radius: 0;
             display: block;
+            transform-origin: center center;
+            will-change: transform;
+        }
+
+        /* UNSKIPPABLE PHOTO INTRO BLUR BACKDROP */
+        .idiomquest-photo-intro-backdrop {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(6, 36, 74, 0.42);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.28s ease-out;
+            z-index: 30;
+        }
+
+        .idiomquest-photo-intro-backdrop.is-active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .idiomquest-photo-intro-backdrop.is-blocking {
+            pointer-events: auto;
+        }
+
+        @keyframes idiomquest-photo-slap-impact {
+            0% {
+                transform: translate3d(0, 0, 0) scale(1);
+            }
+            30% {
+                transform: translate3d(0, 2px, 0) scale(1.06, 0.94);
+            }
+            60% {
+                transform: translate3d(0, -1px, 0) scale(0.985, 1.015);
+            }
+            100% {
+                transform: translate3d(0, 0, 0) scale(1);
+            }
+        }
+
+        .idiomquest-puzzle-photo-img.is-slap-impact {
+            animation: idiomquest-photo-slap-impact ${PHOTO_INTRO_IMPACT_MS}ms ease-out forwards;
         }
 
         .idiomquest-slots-section {
@@ -662,6 +716,8 @@ function buildGameplayLayer() {
         </div>
 
         <div class="idiomquest-banner-ad-slot" id="idiomQuestBannerAdSlot" aria-hidden="true"></div>
+
+        <div class="idiomquest-photo-intro-backdrop" id="idiomQuestPhotoIntroBackdrop" aria-hidden="true"></div>
     `;
 
     containerEl.appendChild(layerEl);
@@ -673,6 +729,7 @@ function buildGameplayLayer() {
 
     if (homeBtn) {
         homeBtn.addEventListener('click', () => {
+            if (idiomQuestGameplayState.isPhotoIntroPlaying) return;
             if (typeof callbacks.onHome === 'function') {
                 callbacks.onHome();
             } else {
@@ -700,6 +757,107 @@ function buildGameplayLayer() {
     }
 
     return layerEl;
+}
+
+function clearPhotoIntroTimers() {
+    const gs = idiomQuestGameplayState;
+    if (gs.introHoldTimerId) {
+        clearTimeout(gs.introHoldTimerId);
+        gs.introHoldTimerId = null;
+    }
+    if (gs.introFlyTimerId) {
+        clearTimeout(gs.introFlyTimerId);
+        gs.introFlyTimerId = null;
+    }
+    if (gs.introImpactTimerId) {
+        clearTimeout(gs.introImpactTimerId);
+        gs.introImpactTimerId = null;
+    }
+}
+
+function stopPhotoIntroImmediately() {
+    clearPhotoIntroTimers();
+    const gs = idiomQuestGameplayState;
+    gs.isPhotoIntroPlaying = false;
+
+    const backdropEl = document.getElementById('idiomQuestPhotoIntroBackdrop');
+    if (backdropEl) {
+        backdropEl.classList.remove('is-active', 'is-blocking');
+    }
+
+    const photoImgEl = document.getElementById('idiomQuestPuzzlePhotoImg');
+    if (photoImgEl) {
+        photoImgEl.style.transition = '';
+        photoImgEl.style.transform = '';
+        photoImgEl.classList.remove('is-slap-impact');
+    }
+}
+
+function playPhotoIntroAnimation() {
+    clearPhotoIntroTimers();
+
+    const gs = idiomQuestGameplayState;
+    const layerEl = document.getElementById(LAYER_ID);
+    const frameEl = document.getElementById('idiomQuestPuzzlePhotoFrame');
+    const photoImgEl = document.getElementById('idiomQuestPuzzlePhotoImg');
+    const backdropEl = document.getElementById('idiomQuestPhotoIntroBackdrop');
+
+    if (!layerEl || !frameEl || !photoImgEl || !backdropEl) {
+        gs.isPhotoIntroPlaying = false;
+        return;
+    }
+
+    gs.isPhotoIntroPlaying = true;
+    photoImgEl.classList.remove('is-slap-impact');
+    photoImgEl.style.transition = 'none';
+    photoImgEl.style.transform = 'none';
+
+    const layerRect = layerEl.getBoundingClientRect();
+    const frameRect = frameEl.getBoundingClientRect();
+
+    const layerCenterX = layerRect.left + (layerRect.width / 2);
+    const layerCenterY = layerRect.top + (layerRect.height / 2);
+    const frameCenterX = frameRect.left + (frameRect.width / 2);
+    const frameCenterY = frameRect.top + (frameRect.height / 2);
+
+    const deltaX = layerCenterX - frameCenterX;
+    const deltaY = layerCenterY - frameCenterY;
+    const maxScale = frameRect.width > 0 ? Math.min(1.18, (layerRect.width * 0.9) / frameRect.width) : 1.08;
+
+    backdropEl.classList.add('is-active', 'is-blocking');
+    photoImgEl.style.transform = `translate3d(${deltaX}px, ${deltaY}px, 0) scale(${maxScale})`;
+
+    // Force layout flush so the starting center position is locked before the timer
+    void photoImgEl.offsetWidth;
+
+    gs.introHoldTimerId = setTimeout(() => {
+        gs.introHoldTimerId = null;
+
+        // Fade out the blur while the image slams rapidly into its resting slot
+        backdropEl.classList.remove('is-active');
+        photoImgEl.style.transition = `transform ${PHOTO_INTRO_FLY_MS}ms cubic-bezier(0.7, 0, 1, 0.6)`;
+        photoImgEl.style.transform = 'translate3d(0, 0, 0) scale(1)';
+
+        gs.introFlyTimerId = setTimeout(() => {
+            gs.introFlyTimerId = null;
+
+            photoImgEl.style.transition = '';
+            photoImgEl.style.transform = '';
+            photoImgEl.classList.remove('is-slap-impact');
+            void photoImgEl.offsetWidth;
+            photoImgEl.classList.add('is-slap-impact');
+
+            gs.introImpactTimerId = setTimeout(() => {
+                gs.introImpactTimerId = null;
+                photoImgEl.classList.remove('is-slap-impact');
+                backdropEl.classList.remove('is-blocking');
+                gs.isPhotoIntroPlaying = false;
+                refreshGameplayBoxesUi();
+            }, PHOTO_INTRO_IMPACT_MS);
+        }, PHOTO_INTRO_FLY_MS);
+    }, PHOTO_INTRO_HOLD_MS);
+
+    refreshGameplayBoxesUi();
 }
 
 function shuffleArray(list) {
@@ -775,7 +933,7 @@ function refreshGameplayBoxesUi() {
 
     const eligibleTargets = getEligibleUnsolvedTargets();
     const hasTargets = eligibleTargets.length > 0;
-    const lockedByBusy = gs.isLevelComplete || gs.isCheckingWrong;
+    const lockedByBusy = gs.isLevelComplete || gs.isCheckingWrong || gs.isPhotoIntroPlaying;
 
     if (hintBtn) {
         hintBtn.disabled = lockedByBusy || gs.isRevealSelecting || !hasTargets || state.coins < IDIOM_QUEST_HINT_COST;
@@ -799,6 +957,7 @@ function refreshGameplayBoxesUi() {
             const isRevealEligible = !isBoxLocked && !letter;
             const isCursorHere = !gs.isLevelComplete
                 && !gs.isCheckingWrong
+                && !gs.isPhotoIntroPlaying
                 && !gs.isRevealSelecting
                 && !isBoxLocked
                 && gIdx === gs.activeGroupIndex
@@ -832,7 +991,7 @@ function refreshGameplayBoxesUi() {
 
 function selectGameplayBox(groupIndex, letterIndex) {
     const gs = idiomQuestGameplayState;
-    if (gs.isLevelComplete || gs.isCheckingWrong) return;
+    if (gs.isLevelComplete || gs.isCheckingWrong || gs.isPhotoIntroPlaying) return;
     if (groupIndex < 0 || groupIndex >= gs.words.length) return;
     if (letterIndex < 0 || letterIndex >= gs.words[groupIndex].length) return;
 
@@ -935,7 +1094,7 @@ function applyRevealedLetterToBox(gIdx, lIdx) {
 function handleGameplayHintPress() {
     const gs = idiomQuestGameplayState;
     const state = typeof callbacks.getState === 'function' ? callbacks.getState() : null;
-    if (!state || gs.isLevelComplete || gs.isCheckingWrong || gs.isRevealSelecting) return;
+    if (!state || gs.isLevelComplete || gs.isCheckingWrong || gs.isRevealSelecting || gs.isPhotoIntroPlaying) return;
     if (state.coins < IDIOM_QUEST_HINT_COST) return;
 
     const targets = getEligibleUnsolvedTargets();
@@ -953,7 +1112,7 @@ function handleGameplayHintPress() {
 function handleGameplayRevealPress() {
     const gs = idiomQuestGameplayState;
     const state = typeof callbacks.getState === 'function' ? callbacks.getState() : null;
-    if (!state || gs.isLevelComplete || gs.isCheckingWrong || gs.isRevealSelecting) return;
+    if (!state || gs.isLevelComplete || gs.isCheckingWrong || gs.isRevealSelecting || gs.isPhotoIntroPlaying) return;
     if (state.coins < IDIOM_QUEST_REVEAL_COST) return;
 
     const targets = getEligibleUnsolvedTargets();
@@ -1139,7 +1298,7 @@ function validateCurrentWordGroupAgainstJson() {
 
 export function handleGameplayLetterPress(letter) {
     const gs = idiomQuestGameplayState;
-    if (gs.isLevelComplete || gs.isCheckingWrong || gs.isRevealSelecting) return;
+    if (gs.isLevelComplete || gs.isCheckingWrong || gs.isRevealSelecting || gs.isPhotoIntroPlaying) return;
 
     const gIdx = gs.activeGroupIndex;
     if (gs.solvedGroups[gIdx]) return;
@@ -1165,7 +1324,7 @@ export function handleGameplayLetterPress(letter) {
 
 export function handleGameplayBackspacePress() {
     const gs = idiomQuestGameplayState;
-    if (gs.isLevelComplete || gs.isCheckingWrong || gs.isRevealSelecting) return;
+    if (gs.isLevelComplete || gs.isCheckingWrong || gs.isRevealSelecting || gs.isPhotoIntroPlaying) return;
 
     const gIdx = gs.activeGroupIndex;
     if (gs.solvedGroups[gIdx]) return;
@@ -1199,6 +1358,7 @@ export function resetGameplayState() {
     }
     idiomQuestGameplayState.wrongTimerId = null;
     idiomQuestGameplayState.completeTimerId = null;
+    stopPhotoIntroImmediately();
 }
 
 export function renderActiveGameplayLevel() {
@@ -1250,8 +1410,12 @@ export function renderActiveGameplayLevel() {
         isCheckingWrong: false,
         isLevelComplete: false,
         isRevealSelecting: false,
+        isPhotoIntroPlaying: false,
         wrongTimerId: null,
-        completeTimerId: null
+        completeTimerId: null,
+        introHoldTimerId: null,
+        introFlyTimerId: null,
+        introImpactTimerId: null
     };
 
     const slotsContainer = document.getElementById('idiomQuestSentenceSlots');
@@ -1334,10 +1498,12 @@ export function showGameplay() {
     const layerEl = document.getElementById(LAYER_ID);
     if (layerEl) {
         layerEl.classList.add('is-active');
+        playPhotoIntroAnimation();
     }
 }
 
 export function hideGameplay() {
+    stopPhotoIntroImmediately();
     const layerEl = document.getElementById(LAYER_ID);
     if (layerEl) {
         layerEl.classList.remove('is-active');
