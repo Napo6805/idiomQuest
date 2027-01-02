@@ -115,7 +115,7 @@ function injectGameplayStyles() {
             position: relative;
             width: min(86vw, 310px);
             aspect-ratio: 3 / 2;
-            border-radius: 0;
+            border-radius: 10px;
             border: none;
             background: transparent;
             box-shadow: none;
@@ -133,7 +133,7 @@ function injectGameplayStyles() {
             width: 100%;
             height: 100%;
             object-fit: cover;
-            border-radius: 0;
+            border-radius: 10px;
             display: block;
         }
 
